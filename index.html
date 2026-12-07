@@ -13,16 +13,12 @@
       --accent: #38bdf8;
       --accent-hover: #0ea5e9;
       --success: #22c55e;
+      --success-bg: rgba(34, 197, 94, 0.12);
       --danger: #ef4444;
       --border: #334155;
-      --section-bg: #1e293b;
     }
 
-    * {
-      margin: 0;
-      padding: 0;
-      box-sizing: border-box;
-    }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
 
     body {
       font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
@@ -33,128 +29,172 @@
       line-height: 1.5;
     }
 
-    .container {
-      max-width: 620px;
-      margin: 0 auto;
-    }
+    .container { max-width: 640px; margin: 0 auto; }
 
-    header {
+    header { text-align: center; margin-bottom: 20px; }
+    h1 { font-size: 1.8rem; font-weight: 700; margin-bottom: 6px; }
+    .subtitle { color: var(--muted); font-size: 0.95rem; }
+
+    .status {
       text-align: center;
-      margin-bottom: 28px;
-    }
-
-    h1 {
-      font-size: 1.8rem;
-      font-weight: 700;
-      margin-bottom: 6px;
-      letter-spacing: -0.5px;
-    }
-
-    .subtitle {
+      font-size: 0.85rem;
       color: var(--muted);
-      font-size: 0.95rem;
+      margin-bottom: 18px;
+      min-height: 20px;
     }
+    .status.online { color: var(--success); }
+    .status.syncing { color: var(--accent); }
 
     /* ===== SEZIONE ===== */
     .section {
-      background: var(--section-bg);
+      background: var(--card);
       border: 1px solid var(--border);
       border-radius: 16px;
-      margin-bottom: 18px;
+      margin-bottom: 16px;
       overflow: hidden;
+      transition: all 0.25s ease;
+    }
+
+    .section.completed-section {
+      border-color: var(--success);
+      background: var(--success-bg);
+    }
+
+    .section.dragging-section {
+      opacity: 0.45;
+      border-style: dashed;
     }
 
     .section-header {
       display: flex;
       align-items: center;
       gap: 10px;
-      padding: 14px 16px;
+      padding: 13px 14px;
       background: rgba(255, 255, 255, 0.03);
-      border-bottom: 1px solid var(--border);
-      cursor: pointer;
+      border-bottom: 1px solid transparent;
+      cursor: grab;
       user-select: none;
     }
 
-    .section-header:hover {
-      background: rgba(255, 255, 255, 0.05);
+    .section:not(.collapsed) .section-header {
+      border-bottom-color: var(--border);
+    }
+
+    .section.completed-section .section-header {
+      background: rgba(34, 197, 94, 0.08);
+    }
+
+    .toggle-btn {
+      width: 28px;
+      height: 28px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 8px;
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      cursor: pointer;
+      font-size: 1.1rem;
+      transition: transform 0.2s;
+    }
+
+    .section.collapsed .toggle-btn {
+      transform: rotate(-90deg);
     }
 
     .section-title {
       flex: 1;
-      font-size: 1.15rem;
+      font-size: 1.12rem;
       font-weight: 600;
       outline: none;
       border: none;
       background: transparent;
       color: var(--text);
       padding: 4px 0;
+      cursor: text;
     }
 
     .section-title:focus {
-      background: rgba(56, 189, 248, 0.1);
+      background: rgba(56, 189, 248, 0.12);
       border-radius: 6px;
       padding: 4px 8px;
     }
 
-    .section-count {
-      font-size: 0.85rem;
-      color: var(--muted);
-      background: rgba(255, 255, 255, 0.06);
-      padding: 3px 10px;
-      border-radius: 99px;
+    .section.completed-section .section-title {
+      color: var(--success);
     }
 
-    .section-actions {
-      display: flex;
-      gap: 4px;
+    .section-count {
+      font-size: 0.82rem;
+      color: var(--muted);
+      background: rgba(255, 255, 255, 0.07);
+      padding: 3px 9px;
+      border-radius: 99px;
+      min-width: 42px;
+      text-align: center;
     }
+
+    .section.completed-section .section-count {
+      background: rgba(34, 197, 94, 0.2);
+      color: var(--success);
+    }
+
+    .section-actions { display: flex; gap: 2px; }
 
     .btn-icon {
       background: transparent;
       color: var(--muted);
-      width: 32px;
-      height: 32px;
+      width: 30px;
+      height: 30px;
       display: flex;
       align-items: center;
       justify-content: center;
       border-radius: 8px;
-      font-size: 1.1rem;
+      font-size: 1.05rem;
       border: none;
       cursor: pointer;
     }
 
-    .btn-icon:hover {
-      background: rgba(255, 255, 255, 0.08);
-      color: var(--text);
+    .btn-icon:hover { background: rgba(255,255,255,0.08); color: var(--text); }
+    .btn-delete:hover { color: var(--danger); }
+
+    .section-body {
+      max-height: 2000px;
+      overflow: hidden;
+      transition: max-height 0.3s ease, opacity 0.25s ease;
+      opacity: 1;
     }
 
-    .btn-delete:hover {
-      color: var(--danger);
+    .section.collapsed .section-body {
+      max-height: 0;
+      opacity: 0;
     }
 
-    /* Lista voci */
     .items {
       list-style: none;
       padding: 10px;
       display: flex;
       flex-direction: column;
-      gap: 8px;
+      gap: 7px;
+      min-height: 8px;
     }
 
     .item {
-      background: rgba(15, 23, 42, 0.5);
+      background: rgba(15, 23, 42, 0.55);
       border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 12px 14px;
+      border-radius: 11px;
+      padding: 11px 13px;
       display: flex;
       align-items: center;
-      gap: 12px;
+      gap: 11px;
       cursor: grab;
       transition: all 0.2s;
     }
 
-    .item:active {
-      cursor: grabbing;
+    .item.completed {
+      border-color: var(--success);
+      background: rgba(34, 197, 94, 0.1);
     }
 
     .item.dragging {
@@ -164,7 +204,7 @@
 
     .item.completed .text {
       text-decoration: line-through;
-      color: var(--muted);
+      color: #86efac;
     }
 
     .checkbox {
@@ -186,16 +226,14 @@
     }
 
     .checkbox svg {
-      width: 14px;
-      height: 14px;
+      width: 13px;
+      height: 13px;
       stroke: white;
       stroke-width: 3;
       opacity: 0;
     }
 
-    .item.completed .checkbox svg {
-      opacity: 1;
-    }
+    .item.completed .checkbox svg { opacity: 1; }
 
     .text {
       flex: 1;
@@ -205,22 +243,19 @@
     }
 
     .text[contenteditable="true"] {
-      background: rgba(56, 189, 248, 0.1);
+      background: rgba(56, 189, 248, 0.12);
       border-radius: 6px;
       padding: 2px 6px;
     }
 
     .item-actions {
       display: flex;
-      gap: 4px;
-      opacity: 0.5;
+      gap: 2px;
+      opacity: 0.45;
     }
 
-    .item:hover .item-actions {
-      opacity: 1;
-    }
+    .item:hover .item-actions { opacity: 1; }
 
-    /* Aggiungi voce */
     .add-item-row {
       display: flex;
       gap: 8px;
@@ -232,33 +267,28 @@
       background: rgba(15, 23, 42, 0.6);
       border: 1px solid var(--border);
       color: var(--text);
-      padding: 11px 14px;
+      padding: 10px 13px;
       border-radius: 10px;
       font-size: 0.95rem;
       outline: none;
     }
 
-    .add-item-row input:focus {
-      border-color: var(--accent);
-    }
+    .add-item-row input:focus { border-color: var(--accent); }
 
     .btn-add-item {
       background: var(--accent);
       color: #0f172a;
       border: none;
       border-radius: 10px;
-      padding: 0 16px;
+      padding: 0 15px;
       font-weight: 600;
       cursor: pointer;
     }
 
-    .btn-add-item:hover {
-      background: var(--accent-hover);
-    }
+    .btn-add-item:hover { background: var(--accent-hover); }
 
-    /* Nuova sezione */
     .new-section {
-      margin-top: 10px;
+      margin-top: 12px;
       display: flex;
       gap: 10px;
     }
@@ -268,7 +298,7 @@
       background: var(--card);
       border: 1px dashed var(--border);
       color: var(--text);
-      padding: 14px 16px;
+      padding: 13px 15px;
       border-radius: 12px;
       font-size: 1rem;
       outline: none;
@@ -283,7 +313,7 @@
       background: transparent;
       border: 1px solid var(--border);
       color: var(--muted);
-      padding: 0 20px;
+      padding: 0 18px;
       border-radius: 12px;
       font-weight: 600;
       cursor: pointer;
@@ -302,7 +332,7 @@
     }
 
     .footer-actions {
-      margin-top: 24px;
+      margin-top: 22px;
       display: flex;
       justify-content: center;
       gap: 12px;
@@ -312,7 +342,7 @@
       background: transparent;
       border: 1px solid var(--border);
       color: var(--muted);
-      padding: 10px 18px;
+      padding: 9px 16px;
       border-radius: 10px;
       font-size: 0.9rem;
       cursor: pointer;
@@ -333,8 +363,10 @@
   <div class="container">
     <header>
       <h1>La Mia Checklist</h1>
-      <p class="subtitle">Crea sezioni e organizza le tue voci</p>
+      <p class="subtitle">Condivisa in tempo quasi reale</p>
     </header>
+
+    <div class="status" id="status">Connessione...</div>
 
     <div id="sections"></div>
 
@@ -349,16 +381,22 @@
   </div>
 
   <script>
-    const STORAGE_KEY = "mia-checklist-sections-v1";
+    // ====================== CONFIGURA QUI ======================
+    const BIN_ID = "INCOLLA_QUI_IL_TUO_BIN_ID";
+    const API_KEY = "$2a$10$INCOLLA_QUI_LA_TUA_MASTER_KEY";
+    // ===========================================================
 
-    // Struttura: [ { id, title, items: [{id, text, done}] } ]
-    let sections = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+    const API_URL = `https://api.jsonbin.io/v3/b/${BIN_ID}`;
+    let sections = [];
+    let isSaving = false;
+    let lastKnownData = null;
 
+    const statusEl = document.getElementById("status");
     const sectionsEl = document.getElementById("sections");
 
-    function save() {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(sections));
-      render();
+    function setStatus(text, type = "") {
+      statusEl.textContent = text;
+      statusEl.className = "status " + type;
     }
 
     function generateId() {
@@ -371,6 +409,104 @@
       return div.innerHTML;
     }
 
+    function isSectionCompleted(section) {
+      return section.items.length > 0 && section.items.every(i => i.done);
+    }
+
+    // ========== CARICA DATI ==========
+    async function loadData() {
+      try {
+        setStatus("Caricamento...", "syncing");
+        const res = await fetch(`${API_URL}/latest`, {
+          headers: {
+            "X-Master-Key": API_KEY
+          }
+        });
+
+        if (!res.ok) throw new Error("Errore nel caricamento");
+
+        const json = await res.json();
+        sections = Array.isArray(json.record) ? json.record : [];
+        lastKnownData = JSON.stringify(sections);
+        render();
+        setStatus("Connesso • sincronizzato", "online");
+      } catch (err) {
+        console.error(err);
+        setStatus("Errore di connessione", "");
+        // fallback locale
+        const local = localStorage.getItem("checklist-backup");
+        if (local) {
+          sections = JSON.parse(local);
+          render();
+        }
+      }
+    }
+
+    // ========== SALVA DATI ==========
+    async function saveData() {
+      if (isSaving) return;
+      isSaving = true;
+      setStatus("Salvataggio...", "syncing");
+
+      try {
+        const res = await fetch(API_URL, {
+          method: "PUT",
+          headers: {
+            "Content-Type": "application/json",
+            "X-Master-Key": API_KEY
+          },
+          body: JSON.stringify(sections)
+        });
+
+        if (!res.ok) throw new Error("Errore nel salvataggio");
+
+        lastKnownData = JSON.stringify(sections);
+        localStorage.setItem("checklist-backup", lastKnownData);
+        setStatus("Connesso • sincronizzato", "online");
+      } catch (err) {
+        console.error(err);
+        setStatus("Errore nel salvataggio", "");
+        localStorage.setItem("checklist-backup", JSON.stringify(sections));
+      } finally {
+        isSaving = false;
+      }
+    }
+
+    // Debounce per non salvare troppe volte
+    let saveTimeout;
+    function save() {
+      render();
+      clearTimeout(saveTimeout);
+      saveTimeout = setTimeout(saveData, 600);
+    }
+
+    // ========== POLLING (ogni 4 secondi) ==========
+    async function checkUpdates() {
+      if (isSaving) return;
+      try {
+        const res = await fetch(`${API_URL}/latest`, {
+          headers: { "X-Master-Key": API_KEY }
+        });
+        if (!res.ok) return;
+
+        const json = await res.json();
+        const remote = JSON.stringify(json.record || []);
+
+        if (remote !== lastKnownData) {
+          sections = Array.isArray(json.record) ? json.record : [];
+          lastKnownData = remote;
+          render();
+          setStatus("Aggiornato da un altro utente", "online");
+          setTimeout(() => setStatus("Connesso • sincronizzato", "online"), 2000);
+        }
+      } catch (e) {
+        // silenzioso
+      }
+    }
+
+    setInterval(checkUpdates, 4000);
+
+    // ========== RENDER ==========
     function render() {
       sectionsEl.innerHTML = "";
 
@@ -382,23 +518,29 @@
       sections.forEach((section, sIndex) => {
         const doneCount = section.items.filter(i => i.done).length;
         const total = section.items.length;
+        const completed = isSectionCompleted(section);
+        const collapsed = section.collapsed || false;
 
         const sectionDiv = document.createElement("div");
-        sectionDiv.className = "section";
+        sectionDiv.className = "section" + (collapsed ? " collapsed" : "") + (completed ? " completed-section" : "");
         sectionDiv.dataset.sindex = sIndex;
+        sectionDiv.draggable = true;
 
         sectionDiv.innerHTML = `
           <div class="section-header">
+            <button class="toggle-btn" title="Espandi/Compatta">▼</button>
             <input class="section-title" value="${escapeHtml(section.title)}" />
             <span class="section-count">${doneCount}/${total}</span>
             <div class="section-actions">
               <button class="btn-icon btn-delete-section" title="Elimina sezione">✕</button>
             </div>
           </div>
-          <ul class="items"></ul>
-          <div class="add-item-row">
-            <input type="text" class="new-item-input" placeholder="Aggiungi voce..." />
-            <button class="btn-add-item">+</button>
+          <div class="section-body">
+            <ul class="items"></ul>
+            <div class="add-item-row">
+              <input type="text" class="new-item-input" placeholder="Aggiungi voce..." />
+              <button class="btn-add-item">+</button>
+            </div>
           </div>
         `;
 
@@ -407,8 +549,16 @@
         const newItemInput = sectionDiv.querySelector(".new-item-input");
         const addItemBtn = sectionDiv.querySelector(".btn-add-item");
         const deleteSectionBtn = sectionDiv.querySelector(".btn-delete-section");
+        const toggleBtn = sectionDiv.querySelector(".toggle-btn");
 
-        // Render items
+        // Toggle collapse
+        toggleBtn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          sections[sIndex].collapsed = !sections[sIndex].collapsed;
+          save();
+        });
+
+        // Items
         section.items.forEach((item, iIndex) => {
           const li = document.createElement("li");
           li.className = "item" + (item.done ? " completed" : "");
@@ -427,21 +577,21 @@
             </div>
           `;
 
-          // Toggle done
-          li.querySelector(".checkbox").addEventListener("click", () => {
+          li.querySelector(".checkbox").addEventListener("click", (e) => {
+            e.stopPropagation();
             sections[sIndex].items[iIndex].done = !sections[sIndex].items[iIndex].done;
             save();
           });
 
-          // Delete item
-          li.querySelector(".btn-delete").addEventListener("click", () => {
+          li.querySelector(".btn-delete").addEventListener("click", (e) => {
+            e.stopPropagation();
             sections[sIndex].items.splice(iIndex, 1);
             save();
           });
 
-          // Edit item
           const textEl = li.querySelector(".text");
-          li.querySelector(".btn-edit").addEventListener("click", () => {
+          li.querySelector(".btn-edit").addEventListener("click", (e) => {
+            e.stopPropagation();
             textEl.contentEditable = true;
             textEl.focus();
             const range = document.createRange();
@@ -469,34 +619,54 @@
             }
           });
 
-          // Drag & Drop (solo dentro la stessa sezione)
+          // Drag item
           li.addEventListener("dragstart", (e) => {
+            e.stopPropagation();
             li.classList.add("dragging");
-            e.dataTransfer.setData("text/plain", JSON.stringify({ sIndex, iIndex }));
+            e.dataTransfer.setData("type", "item");
+            e.dataTransfer.setData("sIndex", sIndex);
+            e.dataTransfer.setData("iIndex", iIndex);
           });
 
           li.addEventListener("dragend", () => li.classList.remove("dragging"));
-
-          li.addEventListener("dragover", (e) => e.preventDefault());
+          li.addEventListener("dragover", (e) => { e.preventDefault(); e.stopPropagation(); });
 
           li.addEventListener("drop", (e) => {
             e.preventDefault();
-            const data = JSON.parse(e.dataTransfer.getData("text/plain"));
-            if (data.sIndex !== sIndex) return; // solo stessa sezione
+            e.stopPropagation();
+            if (e.dataTransfer.getData("type") !== "item") return;
 
-            const from = data.iIndex;
-            const to = iIndex;
-            if (from !== to) {
-              const [moved] = sections[sIndex].items.splice(from, 1);
-              sections[sIndex].items.splice(to, 0, moved);
-              save();
-            }
+            const fromS = parseInt(e.dataTransfer.getData("sIndex"));
+            const fromI = parseInt(e.dataTransfer.getData("iIndex"));
+            const toS = sIndex;
+            const toI = iIndex;
+
+            if (fromS === toS && fromI === toI) return;
+
+            const [moved] = sections[fromS].items.splice(fromI, 1);
+            sections[toS].items.splice(toI, 0, moved);
+            save();
           });
 
           itemsUl.appendChild(li);
         });
 
+        // Drop in empty area
+        itemsUl.addEventListener("dragover", (e) => { e.preventDefault(); e.stopPropagation(); });
+        itemsUl.addEventListener("drop", (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          if (e.dataTransfer.getData("type") !== "item") return;
+
+          const fromS = parseInt(e.dataTransfer.getData("sIndex"));
+          const fromI = parseInt(e.dataTransfer.getData("iIndex"));
+          const [moved] = sections[fromS].items.splice(fromI, 1);
+          sections[sIndex].items.push(moved);
+          save();
+        });
+
         // Rinomina sezione
+        titleInput.addEventListener("click", (e) => e.stopPropagation());
         titleInput.addEventListener("change", () => {
           const newTitle = titleInput.value.trim();
           if (newTitle) {
@@ -506,7 +676,6 @@
             titleInput.value = section.title;
           }
         });
-
         titleInput.addEventListener("keydown", (e) => {
           if (e.key === "Enter") titleInput.blur();
         });
@@ -520,44 +689,72 @@
           save();
           newItemInput.focus();
         }
-
         addItemBtn.addEventListener("click", addItem);
         newItemInput.addEventListener("keydown", (e) => {
           if (e.key === "Enter") addItem();
         });
 
         // Elimina sezione
-        deleteSectionBtn.addEventListener("click", () => {
-          if (confirm(`Eliminare la sezione "${section.title}" e tutte le sue voci?`)) {
+        deleteSectionBtn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          if (confirm(`Eliminare la sezione "${section.title}"?`)) {
             sections.splice(sIndex, 1);
             save();
           }
+        });
+
+        // Drag sezione
+        sectionDiv.addEventListener("dragstart", (e) => {
+          if (e.target.closest("input, button, .item")) {
+            e.preventDefault();
+            return;
+          }
+          sectionDiv.classList.add("dragging-section");
+          e.dataTransfer.setData("type", "section");
+          e.dataTransfer.setData("sIndex", sIndex);
+        });
+
+        sectionDiv.addEventListener("dragend", () => {
+          sectionDiv.classList.remove("dragging-section");
+        });
+
+        sectionDiv.addEventListener("dragover", (e) => e.preventDefault());
+
+        sectionDiv.addEventListener("drop", (e) => {
+          e.preventDefault();
+          if (e.dataTransfer.getData("type") !== "section") return;
+
+          const fromS = parseInt(e.dataTransfer.getData("sIndex"));
+          const toS = sIndex;
+          if (fromS === toS) return;
+
+          const [moved] = sections.splice(fromS, 1);
+          sections.splice(toS, 0, moved);
+          save();
         });
 
         sectionsEl.appendChild(sectionDiv);
       });
     }
 
-    // Aggiungi nuova sezione
+    // Eventi globali
     document.getElementById("add-section-btn").addEventListener("click", () => {
       const input = document.getElementById("new-section-name");
       const title = input.value.trim() || "Nuova sezione";
       sections.push({
         id: generateId(),
         title,
-        items: []
+        items: [],
+        collapsed: false
       });
       input.value = "";
       save();
     });
 
     document.getElementById("new-section-name").addEventListener("keydown", (e) => {
-      if (e.key === "Enter") {
-        document.getElementById("add-section-btn").click();
-      }
+      if (e.key === "Enter") document.getElementById("add-section-btn").click();
     });
 
-    // Cancella tutti i completati
     document.getElementById("clear-completed").addEventListener("click", () => {
       sections.forEach(s => {
         s.items = s.items.filter(i => !i.done);
@@ -566,7 +763,7 @@
     });
 
     // Avvio
-    render();
+    loadData();
   </script>
 </body>
 </html>
