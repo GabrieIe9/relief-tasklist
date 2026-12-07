@@ -15,6 +15,7 @@
       --success: #22c55e;
       --danger: #ef4444;
       --border: #334155;
+      --section-bg: #1e293b;
     }
 
     * {
@@ -33,7 +34,7 @@
     }
 
     .container {
-      max-width: 560px;
+      max-width: 620px;
       margin: 0 auto;
     }
 
@@ -54,88 +55,102 @@
       font-size: 0.95rem;
     }
 
-    .progress-bar {
-      height: 6px;
-      background: var(--border);
-      border-radius: 99px;
-      margin: 18px 0 8px;
+    /* ===== SEZIONE ===== */
+    .section {
+      background: var(--section-bg);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      margin-bottom: 18px;
       overflow: hidden;
     }
 
-    .progress-fill {
-      height: 100%;
-      background: var(--accent);
-      width: 0%;
-      transition: width 0.3s ease;
+    .section-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 14px 16px;
+      background: rgba(255, 255, 255, 0.03);
+      border-bottom: 1px solid var(--border);
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .section-header:hover {
+      background: rgba(255, 255, 255, 0.05);
+    }
+
+    .section-title {
+      flex: 1;
+      font-size: 1.15rem;
+      font-weight: 600;
+      outline: none;
+      border: none;
+      background: transparent;
+      color: var(--text);
+      padding: 4px 0;
+    }
+
+    .section-title:focus {
+      background: rgba(56, 189, 248, 0.1);
+      border-radius: 6px;
+      padding: 4px 8px;
+    }
+
+    .section-count {
+      font-size: 0.85rem;
+      color: var(--muted);
+      background: rgba(255, 255, 255, 0.06);
+      padding: 3px 10px;
       border-radius: 99px;
     }
 
-    .stats {
+    .section-actions {
       display: flex;
-      justify-content: space-between;
-      font-size: 0.85rem;
+      gap: 4px;
+    }
+
+    .btn-icon {
+      background: transparent;
       color: var(--muted);
-      margin-bottom: 20px;
-    }
-
-    .input-row {
+      width: 32px;
+      height: 32px;
       display: flex;
-      gap: 10px;
-      margin-bottom: 24px;
-    }
-
-    input[type="text"] {
-      flex: 1;
-      background: var(--card);
-      border: 1px solid var(--border);
-      color: var(--text);
-      padding: 14px 16px;
-      border-radius: 12px;
-      font-size: 1rem;
-      outline: none;
-      transition: border-color 0.2s;
-    }
-
-    input[type="text"]:focus {
-      border-color: var(--accent);
-    }
-
-    button {
-      cursor: pointer;
+      align-items: center;
+      justify-content: center;
+      border-radius: 8px;
+      font-size: 1.1rem;
       border: none;
-      border-radius: 12px;
-      font-weight: 600;
-      transition: all 0.2s;
+      cursor: pointer;
     }
 
-    .btn-add {
-      background: var(--accent);
-      color: #0f172a;
-      padding: 0 20px;
-      font-size: 1rem;
+    .btn-icon:hover {
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text);
     }
 
-    .btn-add:hover {
-      background: var(--accent-hover);
+    .btn-delete:hover {
+      color: var(--danger);
     }
 
-    .list {
+    /* Lista voci */
+    .items {
       list-style: none;
+      padding: 10px;
       display: flex;
       flex-direction: column;
-      gap: 10px;
+      gap: 8px;
     }
 
     .item {
-      background: var(--card);
+      background: rgba(15, 23, 42, 0.5);
       border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 14px 16px;
+      border-radius: 12px;
+      padding: 12px 14px;
       display: flex;
       align-items: center;
       gap: 12px;
-      transition: all 0.2s;
       cursor: grab;
+      transition: all 0.2s;
     }
 
     .item:active {
@@ -143,7 +158,7 @@
     }
 
     .item.dragging {
-      opacity: 0.5;
+      opacity: 0.4;
       border-style: dashed;
     }
 
@@ -184,7 +199,7 @@
 
     .text {
       flex: 1;
-      font-size: 1.05rem;
+      font-size: 1.02rem;
       word-break: break-word;
       outline: none;
     }
@@ -195,35 +210,89 @@
       padding: 2px 6px;
     }
 
-    .actions {
+    .item-actions {
       display: flex;
-      gap: 6px;
-      opacity: 0.6;
+      gap: 4px;
+      opacity: 0.5;
     }
 
-    .item:hover .actions {
+    .item:hover .item-actions {
       opacity: 1;
     }
 
-    .btn-icon {
-      background: transparent;
-      color: var(--muted);
-      width: 32px;
-      height: 32px;
+    /* Aggiungi voce */
+    .add-item-row {
       display: flex;
-      align-items: center;
-      justify-content: center;
-      border-radius: 8px;
-      font-size: 1.1rem;
+      gap: 8px;
+      padding: 0 10px 12px;
     }
 
-    .btn-icon:hover {
-      background: rgba(255, 255, 255, 0.08);
+    .add-item-row input {
+      flex: 1;
+      background: rgba(15, 23, 42, 0.6);
+      border: 1px solid var(--border);
       color: var(--text);
+      padding: 11px 14px;
+      border-radius: 10px;
+      font-size: 0.95rem;
+      outline: none;
     }
 
-    .btn-delete:hover {
-      color: var(--danger);
+    .add-item-row input:focus {
+      border-color: var(--accent);
+    }
+
+    .btn-add-item {
+      background: var(--accent);
+      color: #0f172a;
+      border: none;
+      border-radius: 10px;
+      padding: 0 16px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-add-item:hover {
+      background: var(--accent-hover);
+    }
+
+    /* Nuova sezione */
+    .new-section {
+      margin-top: 10px;
+      display: flex;
+      gap: 10px;
+    }
+
+    .new-section input {
+      flex: 1;
+      background: var(--card);
+      border: 1px dashed var(--border);
+      color: var(--text);
+      padding: 14px 16px;
+      border-radius: 12px;
+      font-size: 1rem;
+      outline: none;
+    }
+
+    .new-section input:focus {
+      border-color: var(--accent);
+      border-style: solid;
+    }
+
+    .btn-add-section {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      padding: 0 20px;
+      border-radius: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .btn-add-section:hover {
+      border-color: var(--accent);
+      color: var(--accent);
     }
 
     .empty {
@@ -244,7 +313,9 @@
       border: 1px solid var(--border);
       color: var(--muted);
       padding: 10px 18px;
+      border-radius: 10px;
       font-size: 0.9rem;
+      cursor: pointer;
     }
 
     .btn-secondary:hover {
@@ -253,12 +324,8 @@
     }
 
     @media (max-width: 480px) {
-      body {
-        padding: 16px;
-      }
-      h1 {
-        font-size: 1.5rem;
-      }
+      body { padding: 14px; }
+      h1 { font-size: 1.5rem; }
     }
   </style>
 </head>
@@ -266,87 +333,117 @@
   <div class="container">
     <header>
       <h1>La Mia Checklist</h1>
-      <p class="subtitle">Salvata automaticamente nel tuo browser</p>
+      <p class="subtitle">Crea sezioni e organizza le tue voci</p>
     </header>
 
-    <div class="progress-bar">
-      <div class="progress-fill" id="progress"></div>
-    </div>
-    <div class="stats">
-      <span id="stats-text">0 / 0 completati</span>
-      <span id="percent">0%</span>
-    </div>
+    <div id="sections"></div>
 
-    <div class="input-row">
-      <input type="text" id="new-item" placeholder="Aggiungi una voce..." autocomplete="off" />
-      <button class="btn-add" id="add-btn">Aggiungi</button>
+    <div class="new-section">
+      <input type="text" id="new-section-name" placeholder="Nome nuova sezione (es. Fase 1)..." />
+      <button class="btn-add-section" id="add-section-btn">+ Sezione</button>
     </div>
-
-    <ul class="list" id="list"></ul>
 
     <div class="footer-actions">
-      <button class="btn-secondary" id="clear-completed">Cancella completati</button>
-      <button class="btn-secondary" id="clear-all">Svuota tutto</button>
+      <button class="btn-secondary" id="clear-completed">Cancella tutti i completati</button>
     </div>
   </div>
 
   <script>
-    const STORAGE_KEY = "mia-checklist-v1";
+    const STORAGE_KEY = "mia-checklist-sections-v1";
 
-    let items = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+    // Struttura: [ { id, title, items: [{id, text, done}] } ]
+    let sections = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
 
-    const listEl = document.getElementById("list");
-    const inputEl = document.getElementById("new-item");
-    const progressEl = document.getElementById("progress");
-    const statsText = document.getElementById("stats-text");
-    const percentEl = document.getElementById("percent");
+    const sectionsEl = document.getElementById("sections");
 
     function save() {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(sections));
       render();
     }
 
-    function render() {
-      listEl.innerHTML = "";
+    function generateId() {
+      return Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+    }
 
-      if (items.length === 0) {
-        listEl.innerHTML = `<div class="empty">Nessuna voce ancora.<br>Aggiungi la prima!</div>`;
-      } else {
-        items.forEach((item, index) => {
+    function escapeHtml(text) {
+      const div = document.createElement("div");
+      div.textContent = text;
+      return div.innerHTML;
+    }
+
+    function render() {
+      sectionsEl.innerHTML = "";
+
+      if (sections.length === 0) {
+        sectionsEl.innerHTML = `<div class="empty">Nessuna sezione ancora.<br>Crea la prima qui sotto!</div>`;
+        return;
+      }
+
+      sections.forEach((section, sIndex) => {
+        const doneCount = section.items.filter(i => i.done).length;
+        const total = section.items.length;
+
+        const sectionDiv = document.createElement("div");
+        sectionDiv.className = "section";
+        sectionDiv.dataset.sindex = sIndex;
+
+        sectionDiv.innerHTML = `
+          <div class="section-header">
+            <input class="section-title" value="${escapeHtml(section.title)}" />
+            <span class="section-count">${doneCount}/${total}</span>
+            <div class="section-actions">
+              <button class="btn-icon btn-delete-section" title="Elimina sezione">✕</button>
+            </div>
+          </div>
+          <ul class="items"></ul>
+          <div class="add-item-row">
+            <input type="text" class="new-item-input" placeholder="Aggiungi voce..." />
+            <button class="btn-add-item">+</button>
+          </div>
+        `;
+
+        const itemsUl = sectionDiv.querySelector(".items");
+        const titleInput = sectionDiv.querySelector(".section-title");
+        const newItemInput = sectionDiv.querySelector(".new-item-input");
+        const addItemBtn = sectionDiv.querySelector(".btn-add-item");
+        const deleteSectionBtn = sectionDiv.querySelector(".btn-delete-section");
+
+        // Render items
+        section.items.forEach((item, iIndex) => {
           const li = document.createElement("li");
           li.className = "item" + (item.done ? " completed" : "");
           li.draggable = true;
-          li.dataset.index = index;
+          li.dataset.sindex = sIndex;
+          li.dataset.iindex = iIndex;
 
           li.innerHTML = `
             <div class="checkbox">
               <svg viewBox="0 0 24 24" fill="none"><polyline points="20 6 9 17 4 12"></polyline></svg>
             </div>
-            <div class="text" contenteditable="false">${escapeHtml(item.text)}</div>
-            <div class="actions">
+            <div class="text">${escapeHtml(item.text)}</div>
+            <div class="item-actions">
               <button class="btn-icon btn-edit" title="Modifica">✎</button>
               <button class="btn-icon btn-delete" title="Elimina">✕</button>
             </div>
           `;
 
-          // Checkbox
+          // Toggle done
           li.querySelector(".checkbox").addEventListener("click", () => {
-            items[index].done = !items[index].done;
+            sections[sIndex].items[iIndex].done = !sections[sIndex].items[iIndex].done;
             save();
           });
 
-          // Delete
+          // Delete item
           li.querySelector(".btn-delete").addEventListener("click", () => {
-            items.splice(index, 1);
+            sections[sIndex].items.splice(iIndex, 1);
             save();
           });
 
-          // Edit
+          // Edit item
           const textEl = li.querySelector(".text");
           li.querySelector(".btn-edit").addEventListener("click", () => {
             textEl.contentEditable = true;
             textEl.focus();
-            // Seleziona tutto il testo
             const range = document.createRange();
             range.selectNodeContents(textEl);
             const sel = window.getSelection();
@@ -358,9 +455,9 @@
             textEl.contentEditable = false;
             const newText = textEl.textContent.trim();
             if (newText) {
-              items[index].text = newText;
+              sections[sIndex].items[iIndex].text = newText;
             } else {
-              items.splice(index, 1);
+              sections[sIndex].items.splice(iIndex, 1);
             }
             save();
           });
@@ -372,80 +469,104 @@
             }
           });
 
-          // Drag & Drop
+          // Drag & Drop (solo dentro la stessa sezione)
           li.addEventListener("dragstart", (e) => {
             li.classList.add("dragging");
-            e.dataTransfer.setData("text/plain", index);
+            e.dataTransfer.setData("text/plain", JSON.stringify({ sIndex, iIndex }));
           });
 
-          li.addEventListener("dragend", () => {
-            li.classList.remove("dragging");
-          });
+          li.addEventListener("dragend", () => li.classList.remove("dragging"));
 
-          li.addEventListener("dragover", (e) => {
-            e.preventDefault();
-          });
+          li.addEventListener("dragover", (e) => e.preventDefault());
 
           li.addEventListener("drop", (e) => {
             e.preventDefault();
-            const from = parseInt(e.dataTransfer.getData("text/plain"));
-            const to = index;
+            const data = JSON.parse(e.dataTransfer.getData("text/plain"));
+            if (data.sIndex !== sIndex) return; // solo stessa sezione
+
+            const from = data.iIndex;
+            const to = iIndex;
             if (from !== to) {
-              const [moved] = items.splice(from, 1);
-              items.splice(to, 0, moved);
+              const [moved] = sections[sIndex].items.splice(from, 1);
+              sections[sIndex].items.splice(to, 0, moved);
               save();
             }
           });
 
-          listEl.appendChild(li);
+          itemsUl.appendChild(li);
         });
-      }
 
-      // Stats
-      const total = items.length;
-      const done = items.filter(i => i.done).length;
-      const pct = total === 0 ? 0 : Math.round((done / total) * 100);
+        // Rinomina sezione
+        titleInput.addEventListener("change", () => {
+          const newTitle = titleInput.value.trim();
+          if (newTitle) {
+            sections[sIndex].title = newTitle;
+            save();
+          } else {
+            titleInput.value = section.title;
+          }
+        });
 
-      progressEl.style.width = pct + "%";
-      statsText.textContent = `${done} / ${total} completati`;
-      percentEl.textContent = pct + "%";
+        titleInput.addEventListener("keydown", (e) => {
+          if (e.key === "Enter") titleInput.blur();
+        });
+
+        // Aggiungi voce
+        function addItem() {
+          const text = newItemInput.value.trim();
+          if (!text) return;
+          sections[sIndex].items.push({ id: generateId(), text, done: false });
+          newItemInput.value = "";
+          save();
+          newItemInput.focus();
+        }
+
+        addItemBtn.addEventListener("click", addItem);
+        newItemInput.addEventListener("keydown", (e) => {
+          if (e.key === "Enter") addItem();
+        });
+
+        // Elimina sezione
+        deleteSectionBtn.addEventListener("click", () => {
+          if (confirm(`Eliminare la sezione "${section.title}" e tutte le sue voci?`)) {
+            sections.splice(sIndex, 1);
+            save();
+          }
+        });
+
+        sectionsEl.appendChild(sectionDiv);
+      });
     }
 
-    function escapeHtml(text) {
-      const div = document.createElement("div");
-      div.textContent = text;
-      return div.innerHTML;
-    }
-
-    function addItem() {
-      const text = inputEl.value.trim();
-      if (!text) return;
-      items.push({ text, done: false });
-      inputEl.value = "";
+    // Aggiungi nuova sezione
+    document.getElementById("add-section-btn").addEventListener("click", () => {
+      const input = document.getElementById("new-section-name");
+      const title = input.value.trim() || "Nuova sezione";
+      sections.push({
+        id: generateId(),
+        title,
+        items: []
+      });
+      input.value = "";
       save();
-      inputEl.focus();
-    }
-
-    document.getElementById("add-btn").addEventListener("click", addItem);
-    inputEl.addEventListener("keydown", (e) => {
-      if (e.key === "Enter") addItem();
     });
 
+    document.getElementById("new-section-name").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        document.getElementById("add-section-btn").click();
+      }
+    });
+
+    // Cancella tutti i completati
     document.getElementById("clear-completed").addEventListener("click", () => {
-      items = items.filter(i => !i.done);
+      sections.forEach(s => {
+        s.items = s.items.filter(i => !i.done);
+      });
       save();
     });
 
-    document.getElementById("clear-all").addEventListener("click", () => {
-      if (confirm("Vuoi davvero cancellare tutta la lista?")) {
-        items = [];
-        save();
-      }
-    });
-
-    // Inizializza
+    // Avvio
     render();
-    inputEl.focus();
   </script>
 </body>
 </html>
