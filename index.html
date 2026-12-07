@@ -351,6 +351,24 @@
     .item-actions .btn-icon { font-size: 13px; }
     .column-heading h2 { overflow-wrap:anywhere; min-width:0; }
     .section-title-wrap { max-width:65%; }
+    .header-tools { gap: 7px; flex-shrink: 0; }
+    .toolbar-toggle { position: relative; border-color: var(--border); }
+    .toolbar-toggle svg { width: 17px; height: 17px; flex-shrink: 0; }
+    .toolbar-toggle[aria-expanded="true"], .toolbar-toggle.active-filter { background: #282828; border-color: #777; color: var(--text); }
+    .filter-count { position: absolute; top: -6px; right: -5px; background: var(--accent); color: var(--bg); font-size: 9px; font-weight: 700; min-width: 15px; height: 15px; border-radius: 8px; line-height: 15px; text-align: center; padding: 0 3px; }
+    #font-panel { width: min(310px, calc(100vw - 32px)); }
+    #font-panel .font-settings { margin-top: 12px; }
+    .filter-options { display: grid; gap: 4px; }
+    .filter-option { display: flex; align-items: center; gap: 8px; padding: 7px 8px; border: 1px solid var(--border); border-radius: 4px; cursor: pointer; min-width: 0; }
+    .filter-option:hover { background: #242424; }
+    .filter-option:has(input:checked) { border-color: #777; background: #242424; }
+    .filter-option input { margin-left: auto; accent-color: var(--accent); flex-shrink: 0; }
+    .filter-option span:not(.context-dot) { overflow-wrap: anywhere; min-width: 0; }
+    .filter-reset { width: 100%; margin-top: 14px; }
+    .filter-summary { display: flex; align-items: center; gap: 12px; justify-content: space-between; background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 8px 12px; margin-bottom: 12px; }
+    .filter-summary .btn-secondary { white-space: nowrap; }
+    .filter-summary .btn-secondary:hover, .filter-reset:hover { color: var(--text); border-color: #777; }
+    @media (max-width: 480px) { header { gap: 8px; flex-wrap: wrap; } .header-tools { margin-left: auto; gap: 5px; } .header-tools .btn-icon { width: 28px; flex-basis: 28px; } .header-tools .font-adjust .btn-icon { width: 32px; } }
   </style>
 </head>
 <body>
@@ -364,11 +382,12 @@
         </div>
       </div>
       <div class="header-tools">
+        <button type="button" class="btn-icon toolbar-toggle" id="filter-toggle" aria-label="Filtri task" title="Filtri task" aria-controls="filter-panel" aria-expanded="false" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16l-6 7v6l-4 2v-8z"/></svg><span id="filter-count" class="filter-count" hidden></span></button>
+        <button type="button" class="btn-icon toolbar-toggle" id="font-toggle" aria-label="Dimensione font" title="Dimensione font" aria-controls="font-panel" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 19 8 5l5 14M5 14h6m3 5 3.5-9 3.5 9m-6-3h5"/></svg></button>
         <button type="button" class="btn-icon" id="manage-toggle" aria-label="Gestisci utenti e tag" title="Gestisci utenti e tag" aria-expanded="false" disabled>⚙</button>
       <span class="status syncing" id="status" role="status" aria-label="Connessione..." title="Connessione..."></span>
-        <aside class="manage-panel" id="manage-panel" hidden>
-          <div class="manage-head"><h2>Gestione bacheca</h2><button type="button" class="btn-icon" id="manage-close" aria-label="Chiudi gestione">✕</button></div>
-          <h3>Aspetto personale</h3>
+         <aside class="manage-panel" id="font-panel" hidden>
+           <div class="manage-head"><h2>Dimensione font</h2><button type="button" class="btn-icon" id="font-close" aria-label="Chiudi dimensione font">✕</button></div>
           <div class="font-settings">
             <div class="font-setting-head"><label for="font-size-range">Dimensione font</label><output id="font-size-value" for="font-size-range">100%</output></div>
             <div class="font-adjust">
@@ -379,6 +398,17 @@
             <button type="button" class="btn-secondary" id="font-size-reset">Ripristina 100%</button>
             <p class="manage-note">Solo su questo browser. Non sincronizzato.</p>
           </div>
+         </aside>
+         <aside class="manage-panel" id="filter-panel" hidden>
+           <div class="manage-head"><h2>Filtri task</h2><button type="button" class="btn-icon" id="filter-close" aria-label="Chiudi filtri">✕</button></div>
+           <p class="manage-note">Mostra le task che corrispondono ad almeno uno dei filtri selezionati. Solo su questo browser.</p>
+           <h3>Assegnatari</h3><div id="filter-users" class="filter-options"></div>
+           <h3>Tag</h3><div id="filter-tags" class="filter-options"></div>
+           <h3>Stato</h3><div id="filter-states" class="filter-options"></div>
+           <button type="button" class="btn-secondary filter-reset" id="filter-reset">Azzera filtri</button>
+         </aside>
+        <aside class="manage-panel" id="manage-panel" hidden>
+          <div class="manage-head"><h2>Gestione bacheca</h2><button type="button" class="btn-icon" id="manage-close" aria-label="Chiudi gestione">✕</button></div>
           <h3>Utenti</h3><div id="manage-users"></div>
           <form class="manage-row" id="add-user"><input type="text" name="name" placeholder="Nuovo utente" maxlength="60" required aria-label="Nome utente"><input type="color" name="color" value="#3b82f6" aria-label="Colore utente"><button class="btn-add-section" type="submit">+</button></form>
           <h3>Tag</h3><div id="manage-tags"></div>
@@ -397,6 +427,7 @@
     </header>
 
     <p class="board-hint">Clicca una task per aprire i dettagli. Trascinala tra colonne e sezioni oppure usa il pulsante Sposta.</p>
+    <div id="filter-summary" class="filter-summary" hidden><span id="filter-summary-text" role="status" aria-live="polite"></span><button type="button" class="btn-secondary" id="filter-clear">Azzera filtri</button></div>
     <div class="board-scroll">
       <div class="board">
         <div class="board-head" id="board-head"></div>
@@ -484,11 +515,11 @@
     let contextTask = null;
     function closeContext() { contextMenu.hidden = true; contextTask = null; }
     function closeManage() { managePanel.hidden = true; manageToggle.setAttribute("aria-expanded","false"); }
-    function openManage() { closeContext(); renderManage(); managePanel.hidden = false; manageToggle.setAttribute("aria-expanded","true"); }
+    function openManage() { closeContext(); closePersonalPanels(); renderManage(); managePanel.hidden = false; manageToggle.setAttribute("aria-expanded","true"); }
     manageToggle.addEventListener("click", () => managePanel.hidden ? openManage() : closeManage());
     document.getElementById("manage-close").addEventListener("click", closeManage);
     document.addEventListener("pointerdown", e => { if (!contextMenu.contains(e.target)) closeContext(); if (!managePanel.contains(e.target) && !manageToggle.contains(e.target)) closeManage(); });
-    document.addEventListener("keydown", e => { if (e.key === "Escape") { closeContext(); closeManage(); } });
+    document.addEventListener("keydown", e => { if (e.key === "Escape") { closeContext(); closeManage(); closePersonalPanels(); } });
     window.addEventListener("resize", closeContext);
     window.addEventListener("scroll", e => { if (!contextMenu.contains(e.target)) closeContext(); }, true);
 
@@ -580,6 +611,83 @@
       { id: "test", label: "Da testare" },
       { id: "done", label: "Completate" }
     ];
+    const filterKey = `relief-filters-${BIN_ID}`;
+    const filterPanel = document.getElementById("filter-panel");
+    const filterToggle = document.getElementById("filter-toggle");
+    const fontPanel = document.getElementById("font-panel");
+    const fontToggle = document.getElementById("font-toggle");
+    const selectedFilters = {users: new Set(), tags: new Set(), states: new Set()};
+    const filterGroups = Object.keys(selectedFilters);
+    try {
+      const stored = JSON.parse(localStorage.getItem(filterKey) || "{}");
+      for (const kind of filterGroups) if (Array.isArray(stored?.[kind])) stored[kind].filter(x => typeof x === "string").forEach(x => selectedFilters[kind].add(x));
+    } catch {}
+    function storeFilters() {
+      try { localStorage.setItem(filterKey, JSON.stringify(Object.fromEntries(filterGroups.map(kind => [kind, [...selectedFilters[kind]]])))); } catch {}
+    }
+    function activeFilterCount() { return filterGroups.reduce((sum, kind) => sum + selectedFilters[kind].size, 0); }
+    function matchesFilters(item) {
+      return !activeFilterCount() || selectedFilters.users.has(item.assignee) || (Array.isArray(item.tags) && item.tags.some(id => selectedFilters.tags.has(id))) || selectedFilters.states.has(taskState(item));
+    }
+    function filterCatalogs() {
+      return {users, tags, states: states.map(state => ({...state, name:state.label, color:state.id === "done" ? "#22c55e" : state.id === "test" ? "#eab308" : "#8e8e8e"}))};
+    }
+    function reconcileFilters() {
+      const catalogs = filterCatalogs();
+      let changed = false;
+      for (const kind of filterGroups) {
+        const valid = new Set(catalogs[kind].map(entry => entry.id));
+        for (const id of selectedFilters[kind]) if (!valid.has(id)) { selectedFilters[kind].delete(id); changed = true; }
+      }
+      if (changed) storeFilters();
+    }
+    function updateFilterIndicator(visible, total, sectionCount) {
+      const count = activeFilterCount();
+      const badge = document.getElementById("filter-count");
+      badge.hidden = !count;
+      badge.textContent = String(count);
+      filterToggle.classList.toggle("active-filter", !!count);
+      filterToggle.title = count ? `Filtri attivi: ${count}` : "Filtri task";
+      document.getElementById("filter-summary").hidden = !count;
+      document.getElementById("filter-summary-text").textContent = `${visible}/${total} task · ${sectionCount} categorie visibili`;
+    }
+    function renderFilters() {
+      const catalogs = filterCatalogs();
+      for (const kind of filterGroups) {
+        const list = document.getElementById(`filter-${kind}`);
+        list.replaceChildren();
+        for (const entry of catalogs[kind]) {
+          const label = document.createElement("label"); label.className = "filter-option";
+          const dot = document.createElement("span"); dot.className = "context-dot"; dot.style.setProperty("--chip", validColor(entry.color));
+          const name = document.createElement("span"); name.textContent = entry.name;
+          const check = document.createElement("input"); check.type = "checkbox"; check.checked = selectedFilters[kind].has(entry.id);
+          check.addEventListener("change", () => {
+            if (check.checked) selectedFilters[kind].add(entry.id); else selectedFilters[kind].delete(entry.id);
+            storeFilters(); render(false);
+          });
+          label.append(dot,name,check); list.append(label);
+        }
+        if (!catalogs[kind].length) { const empty = document.createElement("p"); empty.className="manage-note"; empty.textContent="Nessuna voce disponibile."; list.append(empty); }
+      }
+    }
+    function resetFilters() { filterGroups.forEach(kind => selectedFilters[kind].clear()); storeFilters(); render(); }
+    function closePersonalPanels() {
+      for (const [panel,toggle] of [[filterPanel,filterToggle],[fontPanel,fontToggle]]) { panel.hidden = true; toggle.setAttribute("aria-expanded","false"); }
+    }
+    function togglePersonalPanel(panel,toggle) {
+      const open = panel.hidden;
+      closeManage(); closeContext(); closePersonalPanels();
+      if (open) { if (panel === filterPanel) renderFilters(); panel.hidden = false; toggle.setAttribute("aria-expanded","true"); }
+    }
+    filterToggle.addEventListener("click", () => togglePersonalPanel(filterPanel,filterToggle));
+    fontToggle.addEventListener("click", () => togglePersonalPanel(fontPanel,fontToggle));
+    document.getElementById("filter-close").addEventListener("click",closePersonalPanels);
+    document.getElementById("font-close").addEventListener("click",closePersonalPanels);
+    document.getElementById("filter-reset").addEventListener("click",resetFilters);
+    document.getElementById("filter-clear").addEventListener("click",resetFilters);
+    document.addEventListener("pointerdown", e => {
+      if (![filterPanel,fontPanel,filterToggle,fontToggle].some(el => el.contains(e.target))) closePersonalPanels();
+    });
     const taskDialog = document.getElementById("task-dialog");
     const boardHead = document.getElementById("board-head");
 
@@ -647,6 +755,8 @@
         document.getElementById("add-section-btn").disabled = false;
         document.getElementById("clear-completed").disabled = false;
         manageToggle.disabled = false;
+        filterToggle.disabled = false;
+        render();
       }
     }
 
@@ -953,20 +1063,25 @@
       save();
     });
 
-    function render() {
+    function render(refreshFilters = true) {
       closeContext();
       if (!managePanel.hidden) renderManage();
+      reconcileFilters();
+      if (refreshFilters && !filterPanel.hidden) renderFilters();
+      const filtering = activeFilterCount() > 0;
       const totals = Object.fromEntries(states.map(s => [s.id, 0]));
-      sections.forEach(section => section.items.forEach(item => totals[taskState(item)]++));
+      const visibleSections = sections.map((section,sIndex) => ({section,sIndex,visibleItems: section.items.filter(matchesFilters)})).filter(entry => !filtering || entry.visibleItems.length);
+      visibleSections.forEach(({visibleItems}) => visibleItems.forEach(item => totals[taskState(item)]++));
+      updateFilterIndicator(Object.values(totals).reduce((a,b) => a+b,0), sections.reduce((sum,section) => sum+section.items.length,0), visibleSections.length);
       boardHead.innerHTML = states.map(s => `<div class="column-heading" data-state="${s.id}"><span class="column-dot"></span><h2>${s.label}</h2><span class="column-total">${totals[s.id]}</span></div>`).join("");
       sectionsEl.replaceChildren();
-      if (!sections.length) {
-        sectionsEl.innerHTML = `<div class="empty">Nessuna sezione ancora.<br>Crea la prima qui sotto!</div>`;
+      if (!visibleSections.length) {
+        sectionsEl.innerHTML = filtering ? '<div class="empty">Nessuna task corrisponde ai filtri selezionati.</div>' : '<div class="empty">Nessuna sezione ancora.<br>Crea la prima qui sotto!</div>';
         return;
       }
 
-      sections.forEach((section, sIndex) => {
-        const doneCount = section.items.filter(i => taskState(i) === "done").length;
+      visibleSections.forEach(({section, sIndex, visibleItems}) => {
+        const doneCount = visibleItems.filter(i => taskState(i) === "done").length;
         const sectionDiv = document.createElement("div");
         sectionDiv.className = "section" + (collapsedIds.has(section.id) ? " collapsed" : "") + (isSectionCompleted(section) ? " completed-section" : "");
         sectionDiv.innerHTML = `
@@ -975,7 +1090,7 @@
             <button type="button" class="toggle-btn" title="Espandi/Compatta" aria-expanded="${!collapsedIds.has(section.id)}">▼</button>
             <div class="section-title-wrap"><input class="section-title" aria-label="Nome sezione" value="${escapeHtml(section.title)}" /></div>
             <button type="button" class="section-toggle-space" aria-label="Espandi o compatta categoria" aria-expanded="${!collapsedIds.has(section.id)}"></button>
-            <span class="section-count">${doneCount}/${section.items.length}</span>
+            <span class="section-count">${doneCount}/${visibleItems.length}</span>
             <button type="button" class="btn-icon btn-delete-section" title="Elimina sezione">✕</button>
           </div>
           <div class="section-body"><div class="section-lanes"></div></div>`;
@@ -1038,7 +1153,7 @@
           lane.dataset.state = state.id;
           lane.innerHTML = `<div class="lane-label">${state.label}</div><ul class="items" aria-label="${state.label}"></ul>`;
           const list = lane.querySelector(".items");
-          section.items.filter(item => taskState(item) === state.id).forEach(item => {
+          visibleItems.filter(item => taskState(item) === state.id).forEach(item => {
             const li = document.createElement("li");
             li.className = "item" + (state.id === "done" ? " completed" : state.id === "test" ? " testing" : "");
             li.draggable = true;
@@ -1133,7 +1248,7 @@
     });
 
     document.getElementById("clear-completed").addEventListener("click", () => {
-      if (!confirm("Eliminare tutte le task completate?")) return;
+      if (!confirm(activeFilterCount() ? "Eliminare tutte le task completate della bacheca, comprese quelle nascoste dai filtri?" : "Eliminare tutte le task completate?")) return;
       sections.forEach(s => {
         s.items = s.items.filter(i => taskState(i) !== "done");
       });
