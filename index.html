@@ -382,6 +382,17 @@
       pointer-events: none;
       z-index: 1;
     }
+    .task-audit { display:grid; gap:8px; padding:12px; margin:4px 0 12px; border:1px solid var(--border); background:var(--surface); border-radius:4px; font-size:calc(11px * var(--font-scale, 1)); }
+    .task-audit[hidden] { display:none; }
+    .task-audit-row { display:grid; grid-template-columns: minmax(100px, 1fr) 2fr; gap:8px; align-items:start; }
+    .task-audit-row dt { color:var(--muted); }
+    .task-audit-row dd { margin:0; overflow-wrap:anywhere; }
+    .task-audit-time { display:block; color:var(--muted); margin-top:2px; }
+    .nickname-note { color:var(--muted); font-size:calc(12px * var(--font-scale, 1)); margin-bottom:16px; }
+    #nickname-dialog { width:min(420px, calc(100vw - 32px)); }
+    .profile-row { display:flex; align-items:center; justify-content:space-between; gap:8px; margin:8px 0 12px; }
+    #profile-name { min-width:0; overflow-wrap:anywhere; }
+    .profile-row button { flex-shrink:0; }
   </style>
 </head>
 <body>
@@ -422,6 +433,9 @@
          </aside>
         <aside class="manage-panel" id="manage-panel" hidden>
           <div class="manage-head"><h2>Gestione bacheca</h2><button type="button" class="btn-icon" id="manage-close" aria-label="Chiudi gestione">✕</button></div>
+          <h3>Profilo personale</h3>
+          <div class="profile-row"><span id="profile-name"></span><button type="button" class="btn-secondary" id="change-nickname">Modifica</button></div>
+          <p class="manage-note">Il nickname è salvato solo in questo browser.</p>
           <h3>Utenti</h3><div id="manage-users"></div>
           <form class="manage-row" id="add-user"><input type="text" name="name" placeholder="Nuovo utente" maxlength="60" required aria-label="Nome utente"><input type="color" name="color" value="#3b82f6" aria-label="Colore utente"><button class="btn-add-section" type="submit">+</button></form>
           <h3>Tag</h3><div id="manage-tags"></div>
@@ -466,10 +480,25 @@
       <label>Descrizione<textarea id="task-description" rows="6" placeholder="Aggiungi dettagli, istruzioni o note... (facoltativo)"></textarea></label>
       <label>Sezione<select id="task-section"></select></label>
       <label>Stato<select id="task-state"></select></label>
+      <dl class="task-audit" id="task-audit" hidden>
+        <div class="task-audit-row"><dt>Creata da</dt><dd><span id="task-created-by"></span><time class="task-audit-time" id="task-created-at"></time></dd></div>
+        <div class="task-audit-row"><dt>Ultima modifica</dt><dd><span id="task-updated-by"></span><time class="task-audit-time" id="task-updated-at"></time></dd></div>
+      </dl>
       <p class="keyboard-hint">Tab: salva · Ctrl + Invio: salva · Esc: annulla</p>
       <div class="dialog-actions">
         <button type="button" class="btn-secondary" id="cancel-task">Annulla</button>
         <button type="submit" class="btn-add-section">Salva</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="nickname-dialog" aria-labelledby="nickname-heading">
+    <form id="nickname-form">
+      <h2 id="nickname-heading">Inserisci il tuo nickname</h2>
+      <p class="nickname-note">Il nome verrà mostrato nei dettagli delle task che crei o modifichi. Rimarrà salvato in questo browser.</p>
+      <label>Nickname<input id="nickname-input" type="text" maxlength="60" required autocomplete="nickname" placeholder="Es. GABRI" /></label>
+      <div class="dialog-actions">
+        <button type="button" class="btn-secondary" id="nickname-cancel" hidden>Annulla</button>
+        <button type="submit" class="btn-add-section" id="nickname-save">Continua</button>
       </div>
     </form>
   </dialog>
@@ -485,6 +514,61 @@
     const defaultTags = [{id:"da-creare",name:"DA CREARE",color:"#38bdf8"},{id:"da-decidere",name:"DA DECIDERE",color:"#f59e0b"}];
     let users = defaultUsers.map(x => ({...x}));
     let tags = defaultTags.map(x => ({...x}));
+    const nicknameKey = `relief-nickname-${BIN_ID}`;
+    const nicknameDialog = document.getElementById("nickname-dialog");
+    const nicknameInput = document.getElementById("nickname-input");
+    const nicknameCancel = document.getElementById("nickname-cancel");
+    const cleanNickname = value => typeof value === "string" ? value.trim().slice(0, 60) : "";
+    let nickname = "";
+    try { nickname = cleanNickname(localStorage.getItem(nicknameKey)); } catch {}
+    function updateNicknameDisplay() {
+      document.getElementById("profile-name").textContent = nickname || "Non impostato";
+    }
+    function openNicknameDialog() {
+      closeManage(); closeContext(); closePersonalPanels();
+      nicknameInput.value = nickname;
+      nicknameInput.setCustomValidity("");
+      nicknameCancel.hidden = !nickname;
+      document.getElementById("nickname-heading").textContent = nickname ? "Modifica nickname" : "Inserisci il tuo nickname";
+      document.getElementById("nickname-save").textContent = nickname ? "Salva" : "Continua";
+      nicknameDialog.showModal();
+      nicknameInput.focus();
+    }
+    nicknameInput.addEventListener("input", () => nicknameInput.setCustomValidity(""));
+    nicknameDialog.addEventListener("cancel", e => { if (!nickname) e.preventDefault(); });
+    nicknameCancel.addEventListener("click", () => { if (nickname) nicknameDialog.close(); });
+    document.getElementById("nickname-form").addEventListener("submit", e => {
+      e.preventDefault();
+      const next = cleanNickname(nicknameInput.value);
+      if (!next) { nicknameInput.setCustomValidity("Inserisci un nickname valido."); nicknameInput.reportValidity(); return; }
+      const firstAccess = !nickname;
+      nickname = next;
+      try { localStorage.setItem(nicknameKey, nickname); } catch { alert("Memoria del browser non disponibile: il nickname sarà valido solo per questa sessione."); }
+      updateNicknameDisplay();
+      nicknameDialog.close();
+      if (firstAccess) loadData();
+    });
+    document.getElementById("change-nickname").addEventListener("click", openNicknameDialog);
+    function stampCreated(item) {
+      item.createdBy = nickname;
+      item.createdAt = new Date().toISOString();
+    }
+    function stampUpdated(item) {
+      item.updatedBy = nickname;
+      item.updatedAt = new Date().toISOString();
+    }
+    function renderTaskAudit(item) {
+      document.getElementById("task-audit").hidden = !item;
+      for (const [prefix, author, timestamp, fallback] of [["created", item?.createdBy, item?.createdAt, "Non registrato"], ["updated", item?.updatedBy, item?.updatedAt, "Nessuna modifica registrata"]]) {
+        document.getElementById(`task-${prefix}-by`).textContent = cleanNickname(author) || fallback;
+        const time = document.getElementById(`task-${prefix}-at`);
+        const date = typeof timestamp === "string" ? new Date(timestamp) : null;
+        if (date && Number.isFinite(date.getTime())) {
+          time.dateTime = date.toISOString();
+          time.textContent = date.toLocaleString("it-IT", { dateStyle:"short", timeStyle:"short" });
+        } else { time.removeAttribute("datetime"); time.textContent = ""; }
+      }
+    }
     const fontSizeKey = `relief-font-size-${BIN_ID}`;
     const fontRange = document.getElementById("font-size-range");
     const fontValue = document.getElementById("font-size-value");
@@ -768,7 +852,7 @@
     }
 
     function interactionActive() {
-      return !!drag || taskDialog.open || !contextMenu.hidden || !managePanel.hidden || !!document.activeElement?.closest("#sections input");
+      return !!drag || nicknameDialog.open || taskDialog.open || !contextMenu.hidden || !managePanel.hidden || !!document.activeElement?.closest("#sections input");
     }
 
     const statusEl = document.getElementById("status");
@@ -979,6 +1063,12 @@
           if (Object.hasOwn(task, "status") && !["todo","test","done"].includes(task.status)) fail(`Stato non valido per ${task.text}.`);
           if (Object.hasOwn(task, "done") && typeof task.done !== "boolean") fail(`Campo done non valido per ${task.text}.`);
           if (Object.hasOwn(task, "description") && typeof task.description !== "string") fail(`Descrizione non valida per ${task.text}.`);
+          for (const key of ["createdBy", "updatedBy"]) {
+            if (Object.hasOwn(task, key) && (!nonempty(task[key]) || task[key].length > 60)) fail(`Autore non valido per ${task.text}.`);
+          }
+          for (const key of ["createdAt", "updatedAt"]) {
+            if (Object.hasOwn(task, key) && (typeof task[key] !== "string" || !Number.isFinite(Date.parse(task[key])))) fail(`Data non valida per ${task.text}.`);
+          }
           if (task.assignee != null && !userIds.has(task.assignee)) fail(`Assegnatario sconosciuto per ${task.text}.`);
           if (Object.hasOwn(task, "tags") && (!Array.isArray(task.tags) || task.tags.some(id => !tagIds.has(id)))) fail(`Tag sconosciuto o non valido per ${task.text}.`);
         }
@@ -1080,6 +1170,7 @@
 
     function openTaskDialog(section, item = null, mode = "details", initialTitle = "") {
       activeTask = { section, item };
+      renderTaskAudit(item);
       document.getElementById("dialog-title").textContent = item ? (mode === "move" ? "Sposta task" : "Dettagli task") : "Nuova task";
       const text = document.getElementById("task-text");
       text.value = item ? (item.text ?? "") : initialTitle;
@@ -1118,6 +1209,7 @@
       if (!destination || !sections.includes(section) || !states.some(s => s.id === state)) return;
       if (!item) {
         const newTask = { id: generateId(), text, description };
+        stampCreated(newTask);
         setTaskState(newTask, state);
         destination.items.push(newTask);
       } else {
@@ -1125,6 +1217,7 @@
         if (section !== destination || taskState(item) !== state) {
           if (!moveTask(section, item, destination, state)) return;
         }
+        if (item.text !== text || (typeof item.description === "string" ? item.description : "") !== description) stampUpdated(item);
         item.text = text;
         item.description = description;
       }
@@ -1287,6 +1380,7 @@
               else if (e.key === "Tab" && !e.shiftKey && input.value.trim()) {
                 e.preventDefault();
                 const newTask = { id: generateId(), text: input.value.trim(), description: "" };
+                stampCreated(newTask);
                 setTaskState(newTask, "todo");
                 section.items.push(newTask);
                 input.value = "";
@@ -1326,7 +1420,9 @@
       save();
     });
 
-    loadData();
+    updateNicknameDisplay();
+    if (nickname) loadData();
+    else openNicknameDialog();
   </script>
 </body>
 </html>
