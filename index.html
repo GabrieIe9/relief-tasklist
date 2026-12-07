@@ -46,7 +46,6 @@
     .status.syncing { color: var(--accent); }
     .status.error { color: var(--danger); }
 
-    /* ===== SEZIONE ===== */
     .section {
       background: var(--card);
       border: 1px solid var(--border);
@@ -391,6 +390,7 @@
     let sections = [];
     let isSaving = false;
     let lastKnownData = null;
+    let focusSectionIndex = null; // per mantenere il focus
 
     const statusEl = document.getElementById("status");
     const sectionsEl = document.getElementById("sections");
@@ -472,7 +472,8 @@
 
     // Debounce
     let saveTimeout;
-    function save() {
+    function save(keepFocusIndex = null) {
+      focusSectionIndex = keepFocusIndex;
       render();
       clearTimeout(saveTimeout);
       saveTimeout = setTimeout(saveData, 700);
@@ -546,6 +547,14 @@
         const addItemBtn = sectionDiv.querySelector(".btn-add-item");
         const deleteSectionBtn = sectionDiv.querySelector(".btn-delete-section");
         const toggleBtn = sectionDiv.querySelector(".toggle-btn");
+
+        // Mantieni il focus se necessario
+        if (focusSectionIndex === sIndex) {
+          setTimeout(() => {
+            newItemInput.focus();
+            focusSectionIndex = null;
+          }, 10);
+        }
 
         toggleBtn.addEventListener("click", (e) => {
           e.stopPropagation();
@@ -677,9 +686,9 @@
           if (!text) return;
           sections[sIndex].items.push({ id: generateId(), text, done: false });
           newItemInput.value = "";
-          save();
-          newItemInput.focus();
+          save(sIndex); // <-- passa l'indice per mantenere il focus
         }
+
         addItemBtn.addEventListener("click", addItem);
         newItemInput.addEventListener("keydown", (e) => {
           if (e.key === "Enter") addItem();
