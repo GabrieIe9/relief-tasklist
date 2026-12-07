@@ -369,6 +369,19 @@
     .filter-summary .btn-secondary { white-space: nowrap; }
     .filter-summary .btn-secondary:hover, .filter-reset:hover { color: var(--text); border-color: #777; }
     @media (max-width: 480px) { header { gap: 8px; flex-wrap: wrap; } .header-tools { margin-left: auto; gap: 5px; } .header-tools .btn-icon { width: 28px; flex-basis: 28px; } .header-tools .font-adjust .btn-icon { width: 32px; } }
+    .item { position: relative; }
+    .task-unread-dot {
+      position: absolute;
+      top: -3px;
+      right: -3px;
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #3b82f6;
+      box-shadow: 0 0 0 2px var(--card);
+      pointer-events: none;
+      z-index: 1;
+    }
   </style>
 </head>
 <body>
@@ -508,6 +521,60 @@
     }
     function applyRecord(record) { ({sections, users, tags} = record); }
     function serializeBoard() { return JSON.stringify({sections,users,tags}); }
+    const notificationKey = `relief-task-notifications-${BIN_ID}`;
+    let knownTaskContent = new Map();
+    let unreadTasks = new Set();
+    let notificationInitialized = false;
+    try {
+      const saved = JSON.parse(localStorage.getItem(notificationKey) || "null");
+      if (saved && Array.isArray(saved.known) && Array.isArray(saved.unread)) {
+        knownTaskContent = new Map(saved.known.filter(entry => Array.isArray(entry) && typeof entry[0] === "string" && typeof entry[1] === "string"));
+        unreadTasks = new Set(saved.unread.filter(id => typeof id === "string" && knownTaskContent.has(id)));
+        notificationInitialized = true;
+      }
+    } catch {}
+    function storeNotifications() {
+      try { localStorage.setItem(notificationKey, JSON.stringify({known: [...knownTaskContent], unread: [...unreadTasks]})); } catch {}
+    }
+    function reconcileNotifications(source) {
+      const next = new Map();
+      for (const section of sections) {
+        for (const item of section.items) {
+          if (typeof item?.id !== "string") continue;
+          const content = JSON.stringify([typeof item.text === "string" ? item.text : "", typeof item.description === "string" ? item.description : ""]);
+          next.set(item.id, content);
+          if (notificationInitialized && knownTaskContent.get(item.id) !== content) {
+            if (source === "remote") unreadTasks.add(item.id);
+            else unreadTasks.delete(item.id);
+          }
+        }
+      }
+      for (const id of unreadTasks) if (!next.has(id)) unreadTasks.delete(id);
+      knownTaskContent = next;
+      notificationInitialized = true;
+      storeNotifications();
+    }
+    function attachTaskNotification(card, item) {
+      if (!unreadTasks.has(item.id)) return;
+      const dot = document.createElement("span");
+      dot.className = "task-unread-dot";
+      dot.setAttribute("aria-hidden", "true");
+      card.appendChild(dot);
+      const label = card.getAttribute("aria-label") || "";
+      card.setAttribute("aria-label", `${label} · Novità non letta`);
+      const markRead = () => {
+        if (unreadTasks.delete(item.id)) storeNotifications();
+        dot.remove();
+        card.setAttribute("aria-label", label);
+        card.removeEventListener("pointermove", markRead);
+        card.removeEventListener("click", markRead, true);
+        card.removeEventListener("keydown", readOnKey);
+      };
+      const readOnKey = e => { if (e.target === card && (e.key === "Enter" || e.key === " ")) markRead(); };
+      card.addEventListener("pointermove", markRead);
+      card.addEventListener("click", markRead, true);
+      card.addEventListener("keydown", readOnKey);
+    }
     function backupBoard(value) { try { localStorage.setItem("checklist-backup", value); } catch {} }
     const managePanel = document.getElementById("manage-panel");
     const manageToggle = document.getElementById("manage-toggle");
@@ -731,13 +798,14 @@
       try {
         setStatus("Caricamento...", "syncing");
         const res = await fetch(`${API_URL}/latest`, {
-          headers: { "X-Master-Key": API_KEY }
+          headers: { "X-Master-Key": API_KEY }, cache: "no-store"
         });
 
         if (!res.ok) throw new Error("Errore nel caricamento");
 
         const json = await res.json();
         applyRecord(decodeRecord(json.record));
+        reconcileNotifications("remote");
         lastKnownData = serializeBoard();
         backupBoard(lastKnownData);
         render();
@@ -747,7 +815,7 @@
         setStatus("Errore di connessione", "error");
         const local = localStorage.getItem("checklist-backup");
         if (local) {
-          try { applyRecord(decodeRecord(JSON.parse(local))); render(); } catch {}
+          try { applyRecord(decodeRecord(JSON.parse(local))); if (!notificationInitialized) reconcileNotifications("local"); render(); } catch {}
         }
       } finally {
         isLoading = false;
@@ -807,6 +875,7 @@
       revision++;
       dirty = true;
       focusSectionIndex = keepFocusIndex;
+      reconcileNotifications("local");
       backupBoard(serializeBoard());
       if (redraw) render();
       setStatus("Salvataggio...", "syncing");
@@ -824,7 +893,7 @@
       const checkedRevision = revision;
       try {
         const res = await fetch(`${API_URL}/latest`, {
-          headers: { "X-Master-Key": API_KEY }
+          headers: { "X-Master-Key": API_KEY }, cache: "no-store"
         });
 
         if (!res.ok) throw new Error("Errore di connessione");
@@ -836,6 +905,7 @@
 
         if (remote !== lastKnownData) {
           applyRecord(remoteBoard);
+          reconcileNotifications("remote");
           lastKnownData = remote;
           backupBoard(remote);
           render();
@@ -1192,6 +1262,7 @@
               if (drag?.type !== "item") return;
               e.preventDefault(); e.stopPropagation(); dropTask(section, state.id, item);
             });
+            attachTaskNotification(li, item);
             list.appendChild(li);
           });
           lane.addEventListener("dragover", e => {
