@@ -31,7 +31,7 @@
 
     .container { max-width: 640px; margin: 0 auto; }
 
-    header { text-align: center; margin-bottom: 20px; }
+    header { text-align: center; margin-bottom: 18px; }
     h1 { font-size: 1.8rem; font-weight: 700; margin-bottom: 6px; }
     .subtitle { color: var(--muted); font-size: 0.95rem; }
 
@@ -40,10 +40,46 @@
       font-size: 0.85rem;
       color: var(--muted);
       margin-bottom: 18px;
-      min-height: 20px;
+      min-height: 22px;
     }
-    .status.online { color: var(--success); }
-    .status.syncing { color: var(--accent); }
+    .status.ok { color: var(--success); }
+    .status.warn { color: #f59e0b; }
+
+    .toolbar {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 9px 16px;
+      border-radius: 10px;
+      font-size: 0.9rem;
+      cursor: pointer;
+      font-weight: 500;
+    }
+
+    .btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #0f172a;
+      border: none;
+      font-weight: 600;
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-hover);
+      color: #0f172a;
+    }
 
     /* ===== SEZIONE ===== */
     .section {
@@ -336,21 +372,7 @@
       display: flex;
       justify-content: center;
       gap: 12px;
-    }
-
-    .btn-secondary {
-      background: transparent;
-      border: 1px solid var(--border);
-      color: var(--muted);
-      padding: 9px 16px;
-      border-radius: 10px;
-      font-size: 0.9rem;
-      cursor: pointer;
-    }
-
-    .btn-secondary:hover {
-      border-color: var(--muted);
-      color: var(--text);
+      flex-wrap: wrap;
     }
 
     @media (max-width: 480px) {
@@ -363,10 +385,15 @@
   <div class="container">
     <header>
       <h1>La Mia Checklist</h1>
-      <p class="subtitle">Condivisa in tempo quasi reale</p>
+      <p class="subtitle">Dati salvati su data.json (GitHub)</p>
     </header>
 
-    <div class="status" id="status">Connessione...</div>
+    <div class="status" id="status">Caricamento...</div>
+
+    <div class="toolbar">
+      <button class="btn btn-primary" id="btn-save">Scarica data.json aggiornato</button>
+      <button class="btn" id="btn-reload">Ricarica da GitHub</button>
+    </div>
 
     <div id="sections"></div>
 
@@ -376,21 +403,17 @@
     </div>
 
     <div class="footer-actions">
-      <button class="btn-secondary" id="clear-completed">Cancella tutti i completati</button>
+      <button class="btn" id="clear-completed">Cancella tutti i completati</button>
     </div>
   </div>
 
   <script>
     // ====================== CONFIGURA QUI ======================
-    const BIN_ID = "INCOLLA_QUI_IL_TUO_BIN_ID";
-    const API_KEY = "$2a$10$INCOLLA_QUI_LA_TUA_MASTER_KEY";
+    // Cambia solo se il repository o il branch sono diversi
+    const DATA_URL = "https://raw.githubusercontent.com/Gabriele9/relief-tasklist/main/data.json";
     // ===========================================================
 
-    const API_URL = `https://api.jsonbin.io/v3/b/${BIN_ID}`;
     let sections = [];
-    let isSaving = false;
-    let lastKnownData = null;
-
     const statusEl = document.getElementById("status");
     const sectionsEl = document.getElementById("sections");
 
@@ -413,98 +436,50 @@
       return section.items.length > 0 && section.items.every(i => i.done);
     }
 
-    // ========== CARICA DATI ==========
+    // ========== CARICA DA GITHUB ==========
     async function loadData() {
       try {
-        setStatus("Caricamento...", "syncing");
-        const res = await fetch(`${API_URL}/latest`, {
-          headers: {
-            "X-Master-Key": API_KEY
-          }
-        });
+        setStatus("Caricamento da GitHub...", "");
+        // Aggiungo un timestamp per evitare la cache
+        const res = await fetch(DATA_URL + "?t=" + Date.now());
+        if (!res.ok) throw new Error("File non trovato");
 
-        if (!res.ok) throw new Error("Errore nel caricamento");
-
-        const json = await res.json();
-        sections = Array.isArray(json.record) ? json.record : [];
-        lastKnownData = JSON.stringify(sections);
+        const data = await res.json();
+        sections = Array.isArray(data) ? data : [];
         render();
-        setStatus("Connesso • sincronizzato", "online");
+        setStatus("Caricato da data.json", "ok");
       } catch (err) {
         console.error(err);
-        setStatus("Errore di connessione", "");
-        // fallback locale
+        setStatus("Errore nel caricamento (usa il file locale)", "warn");
+        // fallback
         const local = localStorage.getItem("checklist-backup");
         if (local) {
           sections = JSON.parse(local);
           render();
-        }
-      }
-    }
-
-    // ========== SALVA DATI ==========
-    async function saveData() {
-      if (isSaving) return;
-      isSaving = true;
-      setStatus("Salvataggio...", "syncing");
-
-      try {
-        const res = await fetch(API_URL, {
-          method: "PUT",
-          headers: {
-            "Content-Type": "application/json",
-            "X-Master-Key": API_KEY
-          },
-          body: JSON.stringify(sections)
-        });
-
-        if (!res.ok) throw new Error("Errore nel salvataggio");
-
-        lastKnownData = JSON.stringify(sections);
-        localStorage.setItem("checklist-backup", lastKnownData);
-        setStatus("Connesso • sincronizzato", "online");
-      } catch (err) {
-        console.error(err);
-        setStatus("Errore nel salvataggio", "");
-        localStorage.setItem("checklist-backup", JSON.stringify(sections));
-      } finally {
-        isSaving = false;
-      }
-    }
-
-    // Debounce per non salvare troppe volte
-    let saveTimeout;
-    function save() {
-      render();
-      clearTimeout(saveTimeout);
-      saveTimeout = setTimeout(saveData, 600);
-    }
-
-    // ========== POLLING (ogni 4 secondi) ==========
-    async function checkUpdates() {
-      if (isSaving) return;
-      try {
-        const res = await fetch(`${API_URL}/latest`, {
-          headers: { "X-Master-Key": API_KEY }
-        });
-        if (!res.ok) return;
-
-        const json = await res.json();
-        const remote = JSON.stringify(json.record || []);
-
-        if (remote !== lastKnownData) {
-          sections = Array.isArray(json.record) ? json.record : [];
-          lastKnownData = remote;
+        } else {
+          sections = [];
           render();
-          setStatus("Aggiornato da un altro utente", "online");
-          setTimeout(() => setStatus("Connesso • sincronizzato", "online"), 2000);
         }
-      } catch (e) {
-        // silenzioso
       }
     }
 
-    setInterval(checkUpdates, 4000);
+    // ========== SCARICA JSON AGGIORNATO ==========
+    function downloadJSON() {
+      const blob = new Blob([JSON.stringify(sections, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "data.json";
+      a.click();
+      URL.revokeObjectURL(url);
+      setStatus("data.json scaricato! Caricalo sul repository", "ok");
+    }
+
+    // Salva anche in localStorage come backup
+    function saveLocal() {
+      localStorage.setItem("checklist-backup", JSON.stringify(sections));
+      render();
+    }
 
     // ========== RENDER ==========
     function render() {
@@ -555,7 +530,7 @@
         toggleBtn.addEventListener("click", (e) => {
           e.stopPropagation();
           sections[sIndex].collapsed = !sections[sIndex].collapsed;
-          save();
+          saveLocal();
         });
 
         // Items
@@ -580,13 +555,13 @@
           li.querySelector(".checkbox").addEventListener("click", (e) => {
             e.stopPropagation();
             sections[sIndex].items[iIndex].done = !sections[sIndex].items[iIndex].done;
-            save();
+            saveLocal();
           });
 
           li.querySelector(".btn-delete").addEventListener("click", (e) => {
             e.stopPropagation();
             sections[sIndex].items.splice(iIndex, 1);
-            save();
+            saveLocal();
           });
 
           const textEl = li.querySelector(".text");
@@ -609,7 +584,7 @@
             } else {
               sections[sIndex].items.splice(iIndex, 1);
             }
-            save();
+            saveLocal();
           });
 
           textEl.addEventListener("keydown", (e) => {
@@ -645,7 +620,7 @@
 
             const [moved] = sections[fromS].items.splice(fromI, 1);
             sections[toS].items.splice(toI, 0, moved);
-            save();
+            saveLocal();
           });
 
           itemsUl.appendChild(li);
@@ -662,7 +637,7 @@
           const fromI = parseInt(e.dataTransfer.getData("iIndex"));
           const [moved] = sections[fromS].items.splice(fromI, 1);
           sections[sIndex].items.push(moved);
-          save();
+          saveLocal();
         });
 
         // Rinomina sezione
@@ -671,7 +646,7 @@
           const newTitle = titleInput.value.trim();
           if (newTitle) {
             sections[sIndex].title = newTitle;
-            save();
+            saveLocal();
           } else {
             titleInput.value = section.title;
           }
@@ -686,7 +661,7 @@
           if (!text) return;
           sections[sIndex].items.push({ id: generateId(), text, done: false });
           newItemInput.value = "";
-          save();
+          saveLocal();
           newItemInput.focus();
         }
         addItemBtn.addEventListener("click", addItem);
@@ -699,7 +674,7 @@
           e.stopPropagation();
           if (confirm(`Eliminare la sezione "${section.title}"?`)) {
             sections.splice(sIndex, 1);
-            save();
+            saveLocal();
           }
         });
 
@@ -730,14 +705,17 @@
 
           const [moved] = sections.splice(fromS, 1);
           sections.splice(toS, 0, moved);
-          save();
+          saveLocal();
         });
 
         sectionsEl.appendChild(sectionDiv);
       });
     }
 
-    // Eventi globali
+    // Eventi
+    document.getElementById("btn-save").addEventListener("click", downloadJSON);
+    document.getElementById("btn-reload").addEventListener("click", loadData);
+
     document.getElementById("add-section-btn").addEventListener("click", () => {
       const input = document.getElementById("new-section-name");
       const title = input.value.trim() || "Nuova sezione";
@@ -748,7 +726,7 @@
         collapsed: false
       });
       input.value = "";
-      save();
+      saveLocal();
     });
 
     document.getElementById("new-section-name").addEventListener("keydown", (e) => {
@@ -759,7 +737,7 @@
       sections.forEach(s => {
         s.items = s.items.filter(i => !i.done);
       });
-      save();
+      saveLocal();
     });
 
     // Avvio
