@@ -399,7 +399,11 @@
     .roadmap-group { margin-bottom:12px; border:1px solid var(--border); border-radius:var(--radius); overflow:hidden; }
     .roadmap-group h2 { font-size:14px; padding:12px; background:var(--card); }
     .roadmap-item { display:flex; align-items:center; gap:10px; padding:9px 12px; border-top:1px solid var(--border); background:var(--surface); }
-    .roadmap-item.completed { background:var(--success-bg); color:#86efac; }
+    .roadmap-item.review { background:#332a0b; color:#fde68a; border-color:#806519; }
+    .roadmap-item.delete { background:#341515; color:#fca5a5; border-color:#7f2525; }
+    .roadmap-item.completed { background:var(--success-bg); color:#86efac; border-color:#244b30; }
+    .roadmap-flag { font-size:11px; white-space:nowrap; }
+    .roadmap-menu-separator { border:0; border-top:1px solid var(--border); margin:5px 0; }
     .roadmap-name { flex:1; min-width:0; overflow-wrap:anywhere; }
     .roadmap-number { color:var(--muted); min-width:36px; }
     .roadmap-item input { width:18px; height:18px; accent-color:var(--success); }
@@ -491,7 +495,7 @@
     </div>
     </div>
     <section id="roadmap-view" role="tabpanel" aria-labelledby="roadmap-tab" hidden>
-      <p class="board-hint">Clic destro su una risorsa per cambiare tier. Usa la casella per segnare il completamento.</p>
+      <p class="board-hint">Clic destro su una risorsa per cambiare tier o contrassegnarla. Usa la casella per segnare il completamento.</p>
       <div id="roadmap-list"></div>
     </section>
   </div>
@@ -1458,7 +1462,8 @@
       const entry = roadmap[name];
       return {
         tier: roadmapTiers.includes(entry?.tier) ? entry.tier : (roadmapDefaults[index + 1] || ""),
-        done: entry?.done === true
+        done: entry?.done === true,
+        flag: ["review", "delete"].includes(entry?.flag) ? entry.flag : ""
       };
     }
     function renderRoadmap() {
@@ -1473,7 +1478,7 @@
         group.append(heading);
         entries.forEach(({name, index, entry}) => {
           const row = document.createElement("div");
-          row.className = "roadmap-item" + (entry.done ? " completed" : "");
+          row.className = "roadmap-item" + (entry.flag ? " " + entry.flag : "") + (entry.done ? " completed" : "");
           const check = document.createElement("input");
           check.type = "checkbox";
           check.checked = entry.done;
@@ -1489,6 +1494,9 @@
           const title = document.createElement("span");
           title.className = "roadmap-name";
           title.textContent = name;
+          const flag = document.createElement("span");
+          flag.className = "roadmap-flag";
+          flag.textContent = entry.flag === "delete" ? "Da eliminare" : entry.flag === "review" ? "Da vedere" : "";
           const tierButton = document.createElement("button");
           tierButton.type = "button";
           tierButton.className = "btn-secondary";
@@ -1504,7 +1512,7 @@
             event.preventDefault();
             if (!isLoading) showRoadmapMenu(name, event.clientX, event.clientY);
           });
-          row.append(check, number, title, tierButton);
+          row.append(check, number, title, flag, tierButton);
           group.append(row);
         });
         roadmapList.append(group);
@@ -1525,6 +1533,28 @@
         const index = roadmapNames.indexOf(roadmapMenuName);
         if (index >= 0) {
           roadmap[roadmapMenuName] = {...roadmapEntry(roadmapMenuName, index), tier};
+          roadmapMenu.hidden = true;
+          save();
+        }
+      });
+      roadmapMenu.append(button);
+    });
+    const flagSeparator = document.createElement("hr");
+    flagSeparator.className = "roadmap-menu-separator";
+    roadmapMenu.append(flagSeparator);
+    [
+      {label: "Da eliminare", value: "delete"},
+      {label: "Da vedere", value: "review"},
+      {label: "Rimuovi contrassegno", value: ""}
+    ].forEach(({label, value}) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.setAttribute("role", "menuitem");
+      button.textContent = label;
+      button.addEventListener("click", () => {
+        const index = roadmapNames.indexOf(roadmapMenuName);
+        if (index >= 0) {
+          roadmap[roadmapMenuName] = {...roadmapEntry(roadmapMenuName, index), flag: value};
           roadmapMenu.hidden = true;
           save();
         }
