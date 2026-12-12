@@ -393,6 +393,20 @@
     .profile-row { display:flex; align-items:center; justify-content:space-between; gap:8px; margin:8px 0 12px; }
     #profile-name { min-width:0; overflow-wrap:anywhere; }
     .profile-row button { flex-shrink:0; }
+
+    .view-tabs { display:flex; gap:8px; margin-bottom:18px; }
+    .view-tabs button[aria-selected="true"] { color:var(--bg); background:var(--accent); }
+    .roadmap-group { margin-bottom:12px; border:1px solid var(--border); border-radius:var(--radius); overflow:hidden; }
+    .roadmap-group h2 { font-size:14px; padding:12px; background:var(--card); }
+    .roadmap-item { display:flex; align-items:center; gap:10px; padding:9px 12px; border-top:1px solid var(--border); background:var(--surface); }
+    .roadmap-item.completed { background:var(--success-bg); color:#86efac; }
+    .roadmap-name { flex:1; min-width:0; overflow-wrap:anywhere; }
+    .roadmap-number { color:var(--muted); min-width:36px; }
+    .roadmap-item input { width:18px; height:18px; accent-color:var(--success); }
+    .roadmap-menu { position:fixed; z-index:1000; background:var(--card); border:1px solid var(--border); padding:5px; border-radius:var(--radius); }
+    .roadmap-menu button { display:block; width:100%; text-align:left; padding:8px 14px; color:var(--text); background:transparent; border:0; cursor:pointer; }
+    .roadmap-menu button:hover { background:#303030; }
+    [hidden] { display:none !important; }
   </style>
 </head>
 <body>
@@ -453,6 +467,11 @@
       </div>
     </header>
 
+    <nav class="view-tabs" role="tablist" aria-label="Vista">
+      <button type="button" class="btn-secondary" role="tab" id="checklist-tab" aria-controls="checklist-view" aria-selected="true">Checklist</button>
+      <button type="button" class="btn-secondary" role="tab" id="roadmap-tab" aria-controls="roadmap-view" aria-selected="false">Roadmap</button>
+    </nav>
+    <div id="checklist-view" role="tabpanel" aria-labelledby="checklist-tab">
     <p class="board-hint">Clicca una task per aprire i dettagli. Trascinala tra colonne e sezioni oppure usa il pulsante Sposta.</p>
     <div id="filter-summary" class="filter-summary" hidden><span id="filter-summary-text" role="status" aria-live="polite"></span><button type="button" class="btn-secondary" id="filter-clear">Azzera filtri</button></div>
     <div class="board-scroll">
@@ -470,7 +489,13 @@
     <div class="footer-actions">
       <button class="btn-secondary" id="clear-completed" disabled>Cancella tutti i completati</button>
     </div>
+    </div>
+    <section id="roadmap-view" role="tabpanel" aria-labelledby="roadmap-tab" hidden>
+      <p class="board-hint">Clic destro su una risorsa per cambiare tier. Usa la casella per segnare il completamento.</p>
+      <div id="roadmap-list"></div>
+    </section>
   </div>
+  <div id="roadmap-menu" class="roadmap-menu" role="menu" aria-label="Cambia tier" hidden></div>
 
   <div id="task-context" class="task-context" hidden aria-label="Azioni task"></div>
   <dialog id="task-dialog" aria-labelledby="dialog-title">
@@ -598,13 +623,16 @@
     function normalizeCatalog(value, defaults) {
       return (Array.isArray(value) ? value : defaults).filter(x => x && typeof x.id === "string" && typeof x.name === "string").map(x => ({id:x.id,name:x.name,color:validColor(x.color)}));
     }
+    let roadmap = {};
+    const roadmapNames = ["0r_farming_assets","0r_lib","0r_plant_assets","0r_plantsnew","0r-activities","0r-activities-assets","0r-farming-v2","0r-houserobbery","0r-illegalpack","0r-socialgame","0r-socialgame_props","3fe_woodbox","801","ak4y-core","ak4y-tattooEditor","AmericanGrill","armeria_job","Assets","auto_relief4","bahamas_club","baseevents","basic-gamemode","binco","bl_bridge","bl_idcard","bl3","Blend_WeaponDamage","bob74_ipl","brofx_mansion_08","Brofx_Villa 04","bubblecafe","Buty-InfiniteJobs-Props","bzzz_all_free_props","bzzz_banners","bzzz_food_bundles","bzzz_gag","bzzz_pdradar","bzzz_prison_weapons","bzzz_weapon_parts","cd_easytime","cfx-bigoz-families","cfx-bigoz-mapdata","cfx-bigoz-pacificcatch","cfx-bigoz-puffpuffpass","cfx-fm-ammunation-big","cfx-helnius-mri-script","cfx-helnius-vespucci-hospital","cfx-nteam-riverv2","chat-theme-gtao","clothing_lspd","complete_carplayV3","conce","cron","cylex_animmenuv2","ddd_relief_business","designer_house","discord","eastcustoms","emsmav","energy_dj","energy_dj-stream","energy_stores","ensart_gangpack","es_extended","esx_addonaccount","esx_addoninventory","esx_ambulancejob","esx_animations","esx_barbershop","esx_basicneeds","esx_billing","esx_boat","esx_chat_theme","esx_clotheshop","esx_context","esx_datastore","esx_dmvschool","esx_drugs","esx_garage","esx_hud","esx_identity","esx_jobs","esx_lib","esx_license","esx_lscustom","esx_menu_default","esx_menu_dialog","esx_menu_list","esx_multicharacter","esx_notify","esx_progressbar","esx_rpchat","esx_service","esx_skin","esx_society","esx_status","esx_taxijob","esx_textui","example-loadscreen","fearx_bridge","fivem","fivem-appearance","fivem-map-hipster","fivem-map-skater","FiveMateDeluxe_Hair1","FiveMateDeluxe_Hair2","FiveMateDeluxe_Hair3","FiveMateDeluxe_Hair4","FiveMateDeluxe_Replace","FiveMateDeluxe1","FiveMateDeluxe2","frauscher","fs_ls_park","fs_ls_park_ipl_switcher","fs-governmentv2","fs-weazel","gshop-import","hardcap","HG_WeedShop","house","housing-addons","housing-island","housing-sign","howdy-hackminigame","import","influx_app","int-xero24","izzy-musicalchairs","jc_props_creator","jg-dealerships","jg-mechanic","jg-mechanic-props","jg-textui","jg-vehiclemileage","jobs_creator","jurassic_jackpot","k5_documents","KawaiixQuasar_props","kc-pickitback","kc-sitting","KF_AdminMenu","KF_AmbulanceJob","KF_Blips","KF_Chat","KF_DrugImport","KF_Elevators","KF_GarageV2","KF_HouseManagement","KF_JobsCreator","KF_LoadingScreen","KF_Motel","KF_Multicharacter","KF_OwnedShops","KF_PauseMenuV2","KF_Police","KF_RobberiesCreator","KF_Tablet","KF_Wardrobes","KillerPolicePack","KillstorexQuasar_props","kq_outfitbag2","kq_placeable_items","lb-phone","lb-phoneprop","LegacyFuel","lsn-radar","lucapanda","lunaticstudio_promo001","mapmanager","marabuntaint","maruii_shells","memorygame","metaldetector","MickyStudio_BistrodeParis","minigolf_patoche","mmd_vagos_hood","money","money-fountain","money-fountain-example-map","mrw_minigolf","ms_pistolclutching","mt_baratie","mt3d_ballas","murm_dec_pack","mystic_st_FM","nass_fighting","nass_lib","navypanda_shells","nn_bridge","nn_lib","nn_posters","np-cowboysfightclub","object_gizmo","osm-vehiclestickers","ox_doorlock","ox_fuel","ox_inventory","ox_lib","ox_target","oxlyn-banking","oxlyn-bossmenu","oxlyn-clothingcreator","oxlyn-containers","oxlyn-crutchsystem","oxlyn-drones","oxlyn-graffiti","oxlyn-handling","oxlyn-helicam","oxlyn-mapeditor","oxlyn-minigames","oxlyn-policekit","oxlyn-radialmenu","oxlyn-skilltree","oxlyn-vehiclecreator","oxlyn-weaponsling","oxlyn-weaponsskins","oxmysql","patoche_archihome","patoche_cocaine_boat","patoche_gang","patoche_littlehouse","patoche_studio","patoche_studio_script","patochewateredit","Pazeee_HandshakeEmotePack","ped-money-drops","pickle_casinos","player-data","playernames","pma-voice","PolarsArmoury_Meleeweaponpackv2","prompt_burger_shot","Props","ps-dispatch","ps-ui","qs-advancedracing","qs-housing","rconlog","rcore_gangs","redm-map-one","relief_asylum_elevator","relief_asylum_horror","relief_blockzone","relief_bossmenu","relief_cards","relief_dismantle","relief_gangs","relief_gunlicense","relief_hidegun","relief_log","relief_nameprop","relief_nodrop","relief_npcspawner","relief_onlypop","relief_prigione","relief_radio","relief_security_guard","relief_shotlog","relief_stress","relief_trafficremover","relief_tribunale_211","relief-minimap","Ricky-VinewoodSign","rjz_ooh_anim_1stpack","rjz_ooh_anim_2ndpack","rjz_ooh_anim_3rdpack","rjz_ooh_anim_4thpack","rtx_fireworks","runcode","s4-bridge","s4-line-props","s4-warningtapes","s4-wheeldamage","samy_megaphone","samy_watch","sc_c_island","sc_villa_luxe","screenshot-basic","scripts-battlepassV2","scrypt_assegni","scrypt_bags","scrypt_cardocument","scrypt_carreaction","scrypt_cric","scrypt_dailyspin","scrypt_oxyflame","scrypt_smallresources","scrypt-hud","sessionmanager","sessionmanager-rdr3","sistema_skills","skinchanger","small_designer_villa_03","sound_auto","southsidetunershop","spawnmanager","subhampro_exclusive_shells","tattoos","td-jumpscarev2","testcapello","trova_vestito","tstudio_audioocclusion","tstudio_doortuning","tstudio_ext_vespucci_gang","tstudio_mrpd","tstudio_poledance","tstudio_suburban","tstudio_zmapdata","universestore_cine_beach","vdc_recording_studio","Vehicles - Gang_","vertexgroup_sky_beach_house","vice_city_loft","wais-tv","webpack","WestonMansion","xsound","yarn","Yellowjack_Mechanic_Bar"];
+    const roadmapDefaults = {"1":"B","2":"D","3":"E","4":"D","5":"E","6":"E","7":"B","8":"C","9":"C","10":"E","11":"E","12":"E","13":"E","14":"D","15":"C","16":"E","17":"B","18":"E","19":"E","20":"E","21":"A","22":"E","23":"E","24":"D","25":"E","26":"E","27":"D","28":"E","29":"E","30":"E","31":"E","32":"B","33":"E","34":"E","35":"E","36":"E","37":"E","38":"E","39":"E","40":"D","41":"E","42":"E","43":"E","44":"E","45":"E","46":"E","47":"E","48":"E","49":"E","50":"E","51":"D","52":"E","53":"E","54":"D","55":"D","56":"E","57":"D","58":"E","59":"E","60":"D","61":"E","62":"E","63":"E","64":"A","65":"E","66":"E","67":"B","68":"E","69":"B","70":"A","71":"E","72":"E","73":"E","74":"E","75":"A","76":"E","77":"E","78":"C","79":"E","80":"E","81":"E","82":"B","83":"A","84":"E","85":"E","86":"A","87":"A","88":"A","89":"E","90":"A","91":"A","92":"E","93":"E","94":"A","95":"B","96":"A","97":"B","98":"A","99":"E","100":"D","101":"E","102":"D","103":"E","104":"E","105":"E","106":"E","107":"E","108":"E","109":"E","110":"E","111":"E","112":"E","113":"E","114":"E","115":"B","116":"B","118":"A","119":"E","120":"E","125":"E","127":"E","129":"E","130":"B","131":"B","132":"B","135":"B","136":"E","138":"E","142":"B","144":"A","145":"C","149":"B","150":"A","152":"A","153":"B","155":"B","156":"C","159":"B","160":"E","167":"E","170":"E","171":"E","173":"E","174":"E","175":"E","176":"E","180":"E","182":"E","183":"E","184":"E","185":"E","187":"D","188":"E","189":"D","190":"D","192":"E","195":"A","196":"A","197":"A","198":"A","199":"A","201":"B","210":"D","211":"B","217":"A","218":"E","219":"E","220":"E","221":"E","222":"E","224":"E","225":"E","230":"A","231":"E","232":"E","233":"E","239":"C","244":"B","246":"C","247":"C","249":"C","255":"E","257":"B","261":"E","262":"E","264":"E","265":"E","266":"E","267":"E","270":"D","271":"E","276":"E","277":"E","283":"C","286":"C","288":"A","289":"A","292":"A","293":"E","294":"E","295":"E","296":"A","297":"E","298":"E","300":"E","301":"E","302":"E","303":"E","304":"E","305":"E","307":"E","308":"E","309":"E","310":"E","311":"E","312":"E","313":"E","315":"D","316":"E","318":"D","319":"B"};
     function decodeRecord(record) {
       if (!Array.isArray(record) && (!record || !Array.isArray(record.sections))) throw new Error("Formato bacheca non valido");
       const source = Array.isArray(record) ? record : record.sections;
-      return { sections: source.map(({collapsed, ...section}) => ({...section, items: Array.isArray(section.items) ? section.items : []})), users: normalizeCatalog(record.users, defaultUsers), tags: normalizeCatalog(record.tags, defaultTags) };
+      return { sections: source.map(({collapsed, ...section}) => ({...section, items: Array.isArray(section.items) ? section.items : []})), users: normalizeCatalog(record.users, defaultUsers), tags: normalizeCatalog(record.tags, defaultTags), roadmap: record && !Array.isArray(record) && record.roadmap && typeof record.roadmap === "object" && !Array.isArray(record.roadmap) ? record.roadmap : {} };
     }
-    function applyRecord(record) { ({sections, users, tags} = record); }
-    function serializeBoard() { return JSON.stringify({sections,users,tags}); }
+    function applyRecord(record) { ({sections, users, tags, roadmap} = record); }
+    function serializeBoard() { return JSON.stringify({sections,users,tags,roadmap}); }
     const notificationKey = `relief-task-notifications-${BIN_ID}`;
     let knownTaskContent = new Map();
     let unreadTasks = new Set();
@@ -1227,6 +1255,7 @@
     });
 
     function render(refreshFilters = true) {
+      renderRoadmap();
       closeContext();
       if (!managePanel.hidden) renderManage();
       reconcileFilters();
@@ -1418,6 +1447,105 @@
         s.items = s.items.filter(i => taskState(i) !== "done");
       });
       save();
+    });
+
+
+    const roadmapList = document.getElementById("roadmap-list");
+    const roadmapMenu = document.getElementById("roadmap-menu");
+    const roadmapTiers = ["A", "B", "C", "D", "E"];
+    let roadmapMenuName = null;
+    function roadmapEntry(name, index) {
+      const entry = roadmap[name];
+      return {
+        tier: roadmapTiers.includes(entry?.tier) ? entry.tier : (roadmapDefaults[index + 1] || ""),
+        done: entry?.done === true
+      };
+    }
+    function renderRoadmap() {
+      roadmapList.replaceChildren();
+      [...roadmapTiers, ""].forEach(tier => {
+        const entries = roadmapNames.map((name, index) => ({name, index, entry: roadmapEntry(name, index)})).filter(item => item.entry.tier === tier);
+        if (!entries.length) return;
+        const group = document.createElement("section");
+        group.className = "roadmap-group";
+        const heading = document.createElement("h2");
+        heading.textContent = tier ? "Tier " + tier : "Senza priorità";
+        group.append(heading);
+        entries.forEach(({name, index, entry}) => {
+          const row = document.createElement("div");
+          row.className = "roadmap-item" + (entry.done ? " completed" : "");
+          const check = document.createElement("input");
+          check.type = "checkbox";
+          check.checked = entry.done;
+          check.disabled = isLoading;
+          check.setAttribute("aria-label", "Segna completata: " + name);
+          check.addEventListener("change", () => {
+            roadmap[name] = {...roadmapEntry(name, index), done: check.checked};
+            save();
+          });
+          const number = document.createElement("span");
+          number.className = "roadmap-number";
+          number.textContent = "#" + (index + 1);
+          const title = document.createElement("span");
+          title.className = "roadmap-name";
+          title.textContent = name;
+          const tierButton = document.createElement("button");
+          tierButton.type = "button";
+          tierButton.className = "btn-secondary";
+          tierButton.textContent = tier || "Tier";
+          tierButton.disabled = isLoading;
+          tierButton.setAttribute("aria-label", "Cambia tier di " + name);
+          tierButton.addEventListener("click", event => {
+            event.stopPropagation();
+            const rect = tierButton.getBoundingClientRect();
+            showRoadmapMenu(name, rect.left, rect.bottom);
+          });
+          row.addEventListener("contextmenu", event => {
+            event.preventDefault();
+            if (!isLoading) showRoadmapMenu(name, event.clientX, event.clientY);
+          });
+          row.append(check, number, title, tierButton);
+          group.append(row);
+        });
+        roadmapList.append(group);
+      });
+    }
+    function showRoadmapMenu(name, x, y) {
+      roadmapMenuName = name;
+      roadmapMenu.hidden = false;
+      roadmapMenu.style.left = Math.max(4, Math.min(x, innerWidth - roadmapMenu.offsetWidth - 8)) + "px";
+      roadmapMenu.style.top = Math.max(4, Math.min(y, innerHeight - roadmapMenu.offsetHeight - 8)) + "px";
+    }
+    roadmapTiers.forEach(tier => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.setAttribute("role", "menuitem");
+      button.textContent = "Tier " + tier;
+      button.addEventListener("click", () => {
+        const index = roadmapNames.indexOf(roadmapMenuName);
+        if (index >= 0) {
+          roadmap[roadmapMenuName] = {...roadmapEntry(roadmapMenuName, index), tier};
+          roadmapMenu.hidden = true;
+          save();
+        }
+      });
+      roadmapMenu.append(button);
+    });
+    document.addEventListener("click", event => {
+      if (!roadmapMenu.contains(event.target)) roadmapMenu.hidden = true;
+    });
+    document.addEventListener("keydown", event => {
+      if (event.key === "Escape") roadmapMenu.hidden = true;
+    });
+    document.querySelectorAll(".view-tabs [role=tab]").forEach(tab => {
+      tab.addEventListener("click", () => {
+        document.querySelectorAll(".view-tabs [role=tab]").forEach(other => {
+          const active = other === tab;
+          other.setAttribute("aria-selected", String(active));
+          document.getElementById(other.getAttribute("aria-controls")).hidden = !active;
+        });
+        roadmapMenu.hidden = true;
+      });
     });
 
     updateNicknameDisplay();
