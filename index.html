@@ -533,11 +533,11 @@
   </dialog>
   <script>
 
-    const BIN_ID = "6b160ea875de94618d48199c";
-    const API_KEY = "$2a$10$veu3LVu0y.QU2mnXyikt1.dPBJVhkGIgQ/jzPYW9lyGGQuodPAmdO";
+    const BIN_ID = "relief-google-sheets";
+    
 
 
-    const API_URL = `https://api.jsonbin.io/v3/b/${BIN_ID}`;
+    const API_URL = "https://script.google.com/macros/s/AKfycbxC-qeLRJi_thQ75oUv_QitGwj0j1Wt5WQfqXhr7_aNqCtDwm7vzZLp4vOTbdO3AhxcIA/exec";
     // Inserisci qui il webhook Discord della checklist.
     const DISCORD_WEBHOOK = "https://discord.com/api/webhooks/1581632038434242611/z4uZlx0XfDE3E1nchiZDiLrTzYapuebdVAq6ZuNpilyoltvWtVTzkfKXTSqHIbI9iz4H";
     const DISCORD_CREATION_WINDOW_MS = 60 * 1000;
@@ -789,6 +789,8 @@
     let dirty = false;
     let revision = 0;
     let lastKnownData = null;
+    let sharedVersion = null;
+    let syncConflict = false;
     let focusSectionIndex = null;
     let drag = null;
     let activeTask = null;
@@ -913,17 +915,31 @@
       return section.items.length > 0 && section.items.every(i => taskState(i) === "done");
     }
 
+    async function readSharedBoard() {
+      const response = await fetch(API_URL, {cache: "no-store"});
+      if (!response.ok) throw new Error("Impossibile leggere Google Sheets: HTTP " + response.status);
+      const data = await response.json();
+      if (!data.ok || !data.record || typeof data.version !== "string") {
+        throw new Error(data.error || "Risposta Google Sheets non valida");
+      }
+      return data;
+    }
+
+    function updateWriteAccess(allowed) {
+      document.getElementById("checklist-view").inert = !allowed;
+      document.getElementById("roadmap-view").inert = !allowed;
+      document.getElementById("new-section-name").disabled = !allowed;
+      document.getElementById("add-section-btn").disabled = !allowed;
+      document.getElementById("clear-completed").disabled = !allowed;
+      manageToggle.disabled = !allowed;
+    }
+
     async function loadData() {
       try {
         setStatus("Caricamento...", "syncing");
-        const res = await fetch(`${API_URL}/latest`, {
-          headers: { "X-Master-Key": API_KEY }, cache: "no-store"
-        });
-
-        if (!res.ok) throw new Error("Errore nel caricamento");
-
-        const json = await res.json();
+        const json = await readSharedBoard();
         applyRecord(decodeRecord(json.record));
+        sharedVersion = json.version;
         reconcileNotifications("remote");
         lastKnownData = serializeBoard();
         backupBoard(lastKnownData);
@@ -938,10 +954,7 @@
         }
       } finally {
         isLoading = false;
-        document.getElementById("new-section-name").disabled = false;
-        document.getElementById("add-section-btn").disabled = false;
-        document.getElementById("clear-completed").disabled = false;
-        manageToggle.disabled = false;
+        updateWriteAccess(sharedVersion !== null);
         filterToggle.disabled = false;
         render();
       }
@@ -1008,7 +1021,7 @@
     }
 
     async function saveData() {
-      if (isSaving || isLoading || !dirty) return;
+      if (isSaving || isLoading || !dirty || syncConflict || !sharedVersion) return;
       isSaving = true;
       const snapshot = serializeBoard();
       const savedRevision = revision;
@@ -1016,15 +1029,19 @@
 
       try {
         const res = await fetch(API_URL, {
-          method: "PUT",
-          headers: {
-            "Content-Type": "application/json",
-            "X-Master-Key": API_KEY
-          },
-          body: snapshot
+          method: "POST",
+          headers: {"Content-Type": "text/plain;charset=utf-8"},
+          body: JSON.stringify({record: JSON.parse(snapshot), version: sharedVersion})
         });
-
-        if (!res.ok) throw new Error("Errore nel salvataggio");
+        if (!res.ok) throw new Error("Errore Google Sheets: HTTP " + res.status);
+        const result = await res.json();
+        if (result.conflict) {
+          syncConflict = true;
+          alert("La checklist è stata modificata da un altro utente. Esporta la copia locale dal menu impostazioni prima di ricaricare la pagina.");
+          throw new Error("Conflitto: modifiche locali conservate nel browser");
+        }
+        if (!result.ok || typeof result.version !== "string") throw new Error(result.error || "Salvataggio non confermato");
+        sharedVersion = result.version;
 
         let discordChanges = [];
         try {
@@ -1039,7 +1056,7 @@
         void sendChecklistDiscord(discordChanges);
       } catch (err) {
         console.error(err);
-        setStatus("Errore nel salvataggio", "error");
+        setStatus(syncConflict ? "Conflitto: esporta la copia locale e ricarica" : "Errore nel salvataggio", "error");
         backupBoard(serializeBoard());
       } finally {
         isSaving = false;
@@ -1076,16 +1093,12 @@
       isChecking = true;
       const checkedRevision = revision;
       try {
-        const res = await fetch(`${API_URL}/latest`, {
-          headers: { "X-Master-Key": API_KEY }, cache: "no-store"
-        });
-
-        if (!res.ok) throw new Error("Errore di connessione");
-
-        const json = await res.json();
+        const json = await readSharedBoard();
         if (dirty || isSaving || checkedRevision !== revision || interactionActive()) return;
         const remoteBoard = decodeRecord(json.record);
         const remote = JSON.stringify(remoteBoard);
+        sharedVersion = json.version;
+        updateWriteAccess(true);
 
         if (remote !== lastKnownData) {
           applyRecord(remoteBoard);
@@ -1105,7 +1118,7 @@
       }
     }
 
-    setInterval(checkUpdates, 4000);
+    setInterval(checkUpdates, 30000);
 
     const importFile = document.getElementById("import-file");
     const importButton = document.getElementById("import-board");
@@ -1209,14 +1222,14 @@
         try { parsed = JSON.parse((await file.text()).replace(/^\uFEFF/, "")); } catch { throw new Error("Il file non contiene JSON valido."); }
         const incoming = validateImport(parsed);
         setTransferStatus("Verifica della bacheca online...");
-        const res = await fetch(`${API_URL}/latest`, {headers: {"X-Master-Key": API_KEY}, cache: "no-store"});
-        if (!res.ok) throw new Error("Impossibile verificare la bacheca online. Importazione annullata.");
-        const remote = decodeRecord((await res.json()).record);
+        const remoteResponse = await readSharedBoard();
+        const remote = decodeRecord(remoteResponse.record);
         if (revision !== initialRevision || isSaving || isChecking || dirty || serializeBoard() !== initialSnapshot || JSON.stringify(remote) !== initialSnapshot) throw new Error("La bacheca è cambiata. Chiudi il pannello, ricarica la pagina ed esporta nuovamente prima di importare.");
         if (!confirm(`Sostituire la bacheca condivisa?\n\nAttuale: ${countBoard(remote)}\nNuova: ${countBoard(incoming)}\n\nUn backup della versione attuale verrà scaricato prima del salvataggio. La modifica sarà visibile a tutti.`)) {
           setTransferStatus("Importazione annullata.");
           return;
         }
+        sharedVersion = remoteResponse.version;
         const backup = JSON.stringify(remote);
         try { localStorage.setItem(`relief-pre-import-${BIN_ID}`, backup); } catch {}
         downloadBoard(remote, "relief-backup-pre-import");
